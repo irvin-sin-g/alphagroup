@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Panel Gimnasio</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css"/>
+</head>
+<body>
+<div class="container mt-4">
+    <h1>Panel Gimnasio</h1>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Membresías Activas</h5>
+                    <p class="card-text" th:text="${#lists.size(membresias)}"></p>
+                    <a href="/gimnasio/membresias" class="btn btn-primary">Ver Membresías</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

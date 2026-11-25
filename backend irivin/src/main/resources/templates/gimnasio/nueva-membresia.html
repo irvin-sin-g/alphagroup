@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Nueva Membresía</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css"/>
+</head>
+<body>
+<div class="container mt-4">
+    <h1>Nueva Membresía</h1>
+    <form th:action="@{/gimnasio/membresias}" th:object="${membresia}" method="post">
+        <div class="mb-3">
+            <label>Cliente</label>
+			<select th:field="*{cliente}" class="form-control">
+			    <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre}"></option>
+			</select>
+
+        </div>
+        <div class="mb-3">
+            <label>Fecha Inicio</label>
+            <input type="date" th:field="*{fechaInicio}" class="form-control"/>
+        </div>
+        <div class="mb-3">
+            <label>Fecha Fin</label>
+            <input type="date" th:field="*{fechaFin}" class="form-control"/>
+        </div>
+        <div class="mb-3">
+            <label>Estado</label>
+            <input type="text" th:field="*{estado}" class="form-control"/>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+    </form>
+</div>
+</body>
+</html>

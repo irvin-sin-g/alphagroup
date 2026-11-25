@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { OBJETIVOS, SERVICIOS } from "../citas.js";
+
+/** Fecha de hoy en formato yyyy-MM-dd para el mínimo del input date. */
+function hoyLocal() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * Formulario de cita reutilizado por el cliente ("Agendar cita") y por el personal
+ * (modal "Nueva cita"). Cambia los campos según el servicio y envía el cuerpo a `onEnviar`.
+ * Si `mostrarTitular` es true se ofrece agendar a nombre de un usuario existente o de un
+ * cliente sin cuenta.
+ */
+export default function FormularioCita({
+  onEnviar,
+  textoBoton = "Agendar cita",
+  enviando = false,
+  mostrarTitular = false,
+  usuarios = [],
+}) {
+  const [servicio, setServicio] = useState("FISIOTERAPIA");
+  const [error, setError] = useState("");
+  const [version, setVersion] = useState(0); // al cambiar, remonta el form y lo limpia
+
+  async function alEnviar(e) {
+    e.preventDefault();
+    setError("");
+    const f = new FormData(e.target);
+    const fecha = f.get("fecha");
+    const hora = f.get("hora");
+    const cuando = new Date(`${fecha}T${hora}`);
+    if (!fecha || !hora || Number.isNaN(cuando.getTime()) || cuando <= new Date()) {
+      setError("Elige una fecha y una hora futuras.");
+      return;
+    }
+
+    const cuerpo = {
+      servicio,
+      fecha,
+      hora,
+      nombreCompleto: (f.get("nombreCompleto") || "").trim(),
+      telefono: (f.get("telefono") || "").trim(),
+      observaciones: (f.get("observaciones") || "").trim() || null,
+    };
+    const titular = f.get("usuarioId");
+    if (mostrarTitular && titular) cuerpo.usuarioId = Number(titular);
+
+    if (servicio === "FISIOTERAPIA") {
+      cuerpo.zonaAfectada = (f.get("zonaAfectada") || "").trim();
+      cuerpo.motivoConsulta = (f.get("motivoConsulta") || "").trim();
+      cuerpo.nivelDolor = Number(f.get("nivelDolor"));
+      cuerpo.cirugiasLesiones = (f.get("cirugiasLesiones") || "").trim();
+    } else {
+      cuerpo.zonaTrabajar = (f.get("zonaTrabajar") || "").trim();
+      cuerpo.objetivo = f.get("objetivo");
+      cuerpo.condicionesMedicas = (f.get("condicionesMedicas") || "").trim();
+    }
+
+    try {
+      await onEnviar(cuerpo);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <form key={version} className="formulario" onSubmit={alEnviar}>
+      <div className="campos-fila">
+        <label className="campo">
+          <span>Servicio *</span>
+          <select name="servicio" value={servicio} onChange={(e) => setServicio(e.target.value)} required>
+            {SERVICIOS.map((s) => (
+              <option key={s.valor} value={s.valor}>
+                {s.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+        {mostrarTitular && (
+          <label className="campo">
+            <span>A nombre de</span>
+            <select name="usuarioId" defaultValue="">
+              <option value="">Cliente sin cuenta</option>
+              {usuarios.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nombreCompleto} ({u.username})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <div className="campos-fila">
+        <label className="campo">
+          <span>Fecha *</span>
+          <input name="fecha" type="date" min={hoyLocal()} required />
+        </label>
+        <label className="campo">
+          <span>Hora *</span>
+          <input name="hora" type="time" required />
+        </label>
+      </div>
+
+      <div className="campos-fila">
+        <label className="campo">
+          <span>Nombre completo *</span>
+          <input name="nombreCompleto" required maxLength={120} placeholder="Nombre del paciente" />
+        </label>
+        <label className="campo">
+          <span>Teléfono *</span>
+          <input name="telefono" required maxLength={30} placeholder="Ej. 5551234567" />
+        </label>
+      </div>
+
+      {servicio === "FISIOTERAPIA" ? (
+        <>
+          <label className="campo">
+            <span>Zona afectada *</span>
+            <input name="zonaAfectada" required maxLength={120} placeholder="Ej. Rodilla derecha, zona lumbar…" />
+          </label>
+          <label className="campo">
+            <span>Motivo de consulta o diagnóstico previo *</span>
+            <textarea name="motivoConsulta" required maxLength={500} placeholder="Describe el dolor o diagnóstico" />
+          </label>
+          <div className="campos-fila">
+            <label className="campo">
+              <span>Nivel de dolor (1-10) *</span>
+              <input name="nivelDolor" type="number" min={1} max={10} defaultValue={1} required />
+            </label>
+            <label className="campo">
+              <span>Cirugías o lesiones previas *</span>
+              <input name="cirugiasLesiones" required maxLength={500} placeholder="Si no aplica, escribe Ninguna" />
+            </label>
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="campo">
+            <span>Zona a trabajar *</span>
+            <input name="zonaTrabajar" required maxLength={120} placeholder="Ej. Abdomen, piernas, glúteos…" />
+          </label>
+          <label className="campo">
+            <span>Objetivo *</span>
+            <select name="objetivo" required defaultValue="">
+              <option value="" disabled>
+                Selecciona el objetivo…
+              </option>
+              {OBJETIVOS.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.etiqueta}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="campo">
+            <span>Condiciones médicas o contraindicaciones *</span>
+            <textarea
+              name="condicionesMedicas"
+              required
+              maxLength={500}
+              placeholder="Embarazo, várices, alergias… Si no aplica, escribe Ninguna"
+            />
+          </label>
+        </>
+      )}
+
+      <label className="campo">
+        <span>Observaciones</span>
+        <textarea name="observaciones" maxLength={500} placeholder="Información adicional (opcional)" />
+      </label>
+
+      {error && (
+        <p className="error-form" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="acciones-formulario">
+        <button type="submit" className="btn primario" disabled={enviando}>
+          {enviando ? "Guardando…" : textoBoton}
+        </button>
+      </div>
+    </form>
+  );
+}
