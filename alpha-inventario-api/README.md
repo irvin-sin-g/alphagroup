@@ -4,7 +4,7 @@ API REST de inventario, citas y guardería (Spring Boot 3, Java 17, MySQL). La i
 
 ## Desarrollo local
 
-1. Inicia MySQL local con las bases `alphagroup` (Irvin) y `alphagroup_complementarios` (este backend), o configura `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+1. Inicia MySQL local y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` en tu entorno. Para una instalación local normalmente `DB_HOST=localhost`, `DB_PORT=3306` y `DB_NAME=alphagroup_complementarios`; las credenciales dependen de tu MySQL.
 2. Inicia el backend de Irvin en `http://localhost:8080`.
 3. Desde este directorio ejecuta `mvn spring-boot:run`; este backend escucha en `http://localhost:8081`.
 4. Inicia `alpha-inventario-front` con `npm run dev` en `http://localhost:5174`.
@@ -13,10 +13,14 @@ En desarrollo, Vite proxya `/servicios-api` al backend principal y `/api` al com
 
 ## Coolify
 
-Los dos backends se conectan a la misma base MySQL privada de Coolify. Configura en ambos recursos `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` con acceso a la base `default`. `DB_URL` debe tener formato JDBC, por ejemplo:
+Los dos backends se conectan a la misma base MySQL privada de Coolify. Configura en ambos recursos `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` usando los datos internos de MySQL. Para este backend, `DB_HOST` es el host interno, `DB_PORT` el puerto, y `DB_NAME` el nombre de la base (por ejemplo `default`). El `Dockerfile` está en la raíz de esta carpeta.
 
 ```text
-jdbc:mysql://a0plaa9pjxnw1nzgvfu49lfj:3306/default?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City
+DB_HOST=<host-interno-mysql>
+DB_PORT=3306
+DB_NAME=default
+DB_USERNAME=<usuario>
+DB_PASSWORD=<contraseña>
 ```
 
 En el backend complementario configura además:
