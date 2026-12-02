@@ -19,7 +19,9 @@ public class SecurityDataInitializer
 
     private static final String
             CORREO_ADMIN =
-                "admin@alphagroup.local";
+                "admin@alphagroup";
+
+    private static final String CORREO_ADMIN_ANTERIOR = "admin@alphagroup.local";
 
     private static final String
             CORREO_RECEPCION =
@@ -49,6 +51,17 @@ public class SecurityDataInitializer
                 .existsByCorreoIgnoreCase(
                         CORREO_ADMIN)) {
 
+            return;
+        }
+
+        var adminAnterior = usuarioRepository.findByCorreoIgnoreCase(CORREO_ADMIN_ANTERIOR);
+        if (adminAnterior.isPresent()) {
+            Usuario usuario = adminAnterior.get();
+            if (usuario.getRol() != Rol.ADMIN) {
+                throw new IllegalStateException("La cuenta anterior no tiene el rol ADMIN");
+            }
+            usuario.setCorreo(CORREO_ADMIN);
+            usuarioRepository.save(usuario);
             return;
         }
 
