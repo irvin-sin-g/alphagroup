@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
-  const { iniciarSesion, usuario } = useAuth();
-  const navigate = useNavigate();
+  const { iniciarSesion, usuario, cargando } = useAuth();
+  const location = useLocation();
   const [usuarioField, setUsuarioField] = useState("");
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  // Si ya hay sesión válida, no mostramos el formulario otra vez.
+  if (cargando) return null;
   if (usuario) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={location.state?.from || "/"} replace />;
   }
 
   async function alEnviar(e) {
@@ -25,7 +25,6 @@ export default function Login() {
     setEnviando(true);
     try {
       await iniciarSesion(usuarioField.trim(), clave);
-      navigate("/", { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {

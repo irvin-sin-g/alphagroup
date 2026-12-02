@@ -1,22 +1,32 @@
 import { API_COMPLEMENTARIOS, API_SERVICIOS } from "./config/urls.js";
 import { cerrarSesionGlobal } from "./sesionGlobal.js";
 
-let csrfToken = null;
-export function establecerCsrfToken(token) { csrfToken = token || null; }
+const COOKIE_COMPLEMENTARIOS =
+  import.meta.env.VITE_CSRF_COOKIE_COMPLEMENTARIOS || "ALBERTO-XSRF-TOKEN";
 
-function construirUrl(ruta, base, proxy) {
+function construirUrl(ruta, base) {
   const path = ruta.startsWith("/") ? ruta : `/${ruta}`;
-  const apiPath = path.replace(/^\/api(?=\/|$)/, "");
-  return import.meta.env.DEV ? `${proxy}${apiPath}` : `${base.replace(/\/$/, "")}${apiPath}`;
+  return `${base}${path.replace(/^\/api(?=\/|$)/, "")}`;
 }
 
-async function request(ruta, { method = "GET", body } = {}, base, proxy) {
+function tokenComplementarios() {
+  const prefijo = `${COOKIE_COMPLEMENTARIOS}=`;
+  const cookie = document.cookie.split(";").map((valor) => valor.trim())
+    .find((valor) => valor.startsWith(prefijo));
+  return cookie && decodeURIComponent(cookie.slice(prefijo.length));
+}
+
+async function request(ruta, { method = "GET", body } = {}, base, obtenerToken) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrfToken) headers["X-XSRF-TOKEN"] = csrfToken;
+  if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method.toUpperCase())) {
+    const token = await obtenerToken();
+    if (!token) throw new Error("No se obtuvo el token de seguridad. Recarga la página e inténtalo de nuevo.");
+    headers["X-XSRF-TOKEN"] = token;
+  }
   let res;
   try {
-    res = await fetch(construirUrl(ruta, base, proxy), {
+    res = await fetch(construirUrl(ruta, base), {
       method, headers, credentials: "include",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -26,25 +36,29 @@ async function request(ruta, { method = "GET", body } = {}, base, proxy) {
   if (res.status === 204) return null;
   const datos = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401) cerrarSesionGlobal();
+    if (res.status === 401) {
+      if (base === API_SERVICIOS) cerrarSesionGlobal();
+      else await apiServicios("/api/auth/me").catch(() => {});
+    }
     const detalle = datos?.detalles?.length ? ` (${datos.detalles.join("; ")})` : "";
-    throw new Error((datos?.mensaje ?? datos?.message ?? `Error ${res.status}`) + detalle);
+    const error = new Error((datos?.mensaje ?? datos?.message ?? `Error ${res.status}`) + detalle);
+    error.status = res.status;
+    throw error;
   }
   return datos;
 }
 
 /** API del sistema complementario (inventario, citas y guardería). */
 export function api(ruta, opciones) {
-  return request(ruta, opciones, API_COMPLEMENTARIOS, "/api");
+  return request(ruta, opciones, API_COMPLEMENTARIOS, tokenComplementarios);
 }
 
 /** API principal de Irvin: autenticación central y sesión. */
 export function apiServicios(ruta, opciones) {
-  return request(ruta, opciones, API_SERVICIOS, "/servicios-api");
+  return request(ruta, opciones, API_SERVICIOS, obtenerCsrf);
 }
 
-export async function obtenerCsrf() {
+async function obtenerCsrf() {
   const datos = await apiServicios("/api/auth/csrf");
-  establecerCsrfToken(datos.token);
-  return datos.token;
+  return datos?.token;
 }

@@ -29,16 +29,28 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, CentralSessionClient sessions,
-                                    @Value("${server.servlet.session.cookie.domain:localhost}") String cookieDomain,
-                                    @Value("${server.servlet.session.cookie.secure:false}") boolean secure) throws Exception {
+                                    @Value("${SESSION_COOKIE_DOMAIN:}") String cookieDomain,
+                                    @Value("${SESSION_COOKIE_SECURE:false}") boolean secure) throws Exception {
         CookieCsrfTokenRepository csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrf.setCookieName("ALBERTO-XSRF-TOKEN");
         csrf.setCookiePath("/");
-        csrf.setCookieCustomizer(cookie -> cookie.domain(cookieDomain).path("/").secure(secure).sameSite("Lax"));
+        csrf.setCookieCustomizer(cookie -> {
+            cookie.secure(secure).sameSite("Lax");
+            if (!cookieDomain.isBlank()) {
+                cookie.domain(cookieDomain);
+            }
+        });
+        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
 
         http
             .csrf(csrfConfig -> csrfConfig
                     .csrfTokenRepository(csrf)
-                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                    .csrfTokenRequestHandler((request, response, deferredToken) -> {
+                        csrfHandler.handle(request, response, deferredToken);
+                        if (HttpMethod.GET.matches(request.getMethod()) && request.getServletPath().startsWith("/api/")) {
+                            deferredToken.get().getToken();
+                        }
+                    }))
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .httpBasic(b -> b.disable())

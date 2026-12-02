@@ -20,3 +20,7 @@ target/
 *.zip
 .idea/
 .vscode/
+
+# Public Vite build defaults
+!/frontendirvin/.env.production
+!/alpha-inventario-front/.env.production

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { apiServicios, obtenerCsrf } from "../api.js";
+import { apiServicios } from "../api.js";
 import { registrarCierreSesion } from "../sesionGlobal.js";
 
 const AuthContext = createContext(null);
@@ -21,15 +21,24 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     registrarCierreSesion(() => setUsuario(null));
-    obtenerCsrf()
-      .then(() => apiServicios("/api/auth/me"))
-      .then((actual) => setUsuario(adaptarUsuario(actual)))
-      .catch(() => setUsuario(null))
-      .finally(() => setCargando(false));
+    function cargarSesion() {
+      apiServicios("/api/auth/me")
+        .then((actual) => setUsuario(adaptarUsuario(actual)))
+        .catch(() => setUsuario(null))
+        .finally(() => setCargando(false));
+    }
+    function verificarAlVolver(evento) {
+      if (evento.persisted) cargarSesion();
+    }
+    cargarSesion();
+    window.addEventListener("pageshow", verificarAlVolver);
+    return () => {
+      registrarCierreSesion(null);
+      window.removeEventListener("pageshow", verificarAlVolver);
+    };
   }, []);
 
   async function iniciarSesion(correo, password) {
-    await obtenerCsrf();
     const actual = await apiServicios("/api/auth/login", {
       method: "POST", body: { correo, password },
     });
@@ -39,7 +48,6 @@ export function AuthProvider({ children }) {
   }
 
   async function registrar(datos) {
-    await obtenerCsrf();
     const actual = await apiServicios("/api/auth/registro", { method: "POST", body: datos });
     const normalizado = adaptarUsuario(actual);
     setUsuario(normalizado);
@@ -47,9 +55,12 @@ export function AuthProvider({ children }) {
   }
 
   async function cerrarSesion() {
+    try {
+      await apiServicios("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      if (error.status !== 401) throw error;
+    }
     setUsuario(null);
-    try { await apiServicios("/api/auth/logout", { method: "POST" }); }
-    catch { /* Aunque la sesión haya expirado, limpiamos el estado local. */ }
   }
 
   return <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, registrar, cerrarSesion }}>

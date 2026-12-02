@@ -78,7 +78,7 @@ public class SecurityConfig {
                     HttpSecurity http,
                     SecurityContextRepository
                             securityContextRepository,
-                    @Value("${server.servlet.session.cookie.domain:localhost}") String cookieDomain,
+                    @Value("${server.servlet.session.cookie.domain:}") String cookieDomain,
                     @Value("${server.servlet.session.cookie.secure:false}") boolean secure)
                     throws Exception {
 
@@ -88,8 +88,12 @@ public class SecurityConfig {
 
         csrfRepository.setCookiePath(
                 "/");
-        csrfRepository.setCookieCustomizer(cookie -> cookie.domain(cookieDomain)
-                .path("/").secure(secure).sameSite("Lax").httpOnly(false));
+        csrfRepository.setCookieCustomizer(cookie -> {
+            cookie.secure(secure).sameSite("Lax");
+            if (!cookieDomain.isBlank()) {
+                cookie.domain(cookieDomain);
+            }
+        });
 
         CsrfTokenRequestAttributeHandler
                 csrfHandler =

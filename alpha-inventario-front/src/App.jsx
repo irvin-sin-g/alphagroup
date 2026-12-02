@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import Layout from "./components/Layout.jsx";
 import Login from "./pages/Login.jsx";
@@ -12,8 +12,9 @@ import Inicio from "./pages/Inicio.jsx";
 
 function Protegida({ children, roles }) {
   const { usuario, cargando } = useAuth();
+  const { pathname, search, hash } = useLocation();
   if (cargando) return null;
-  if (!usuario) return <Navigate to="/login" replace />;
+  if (!usuario) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />;
   if (roles && !roles.includes(usuario.rol)) return <Navigate to="/panel" replace />;
   return children;
 }
