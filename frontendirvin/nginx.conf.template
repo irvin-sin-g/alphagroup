@@ -37,7 +37,8 @@ server {
     }
 
     location ^~ /complementarios/ {
-        proxy_pass http://${UPSTREAM_FRONT_COMPLEMENTARIOS};
+        set $alpha_front_complementarios ${UPSTREAM_FRONT_COMPLEMENTARIOS};
+        proxy_pass http://$alpha_front_complementarios;
     }
 
     location = /servicios-api {
@@ -45,8 +46,9 @@ server {
     }
 
     location ^~ /servicios-api/ {
+        set $alpha_servicios ${UPSTREAM_SERVICIOS};
         rewrite ^/servicios-api/(.*)$ /api/$1 break;
-        proxy_pass http://${UPSTREAM_SERVICIOS};
+        proxy_pass http://$alpha_servicios;
     }
 
     location = /api {
@@ -54,7 +56,8 @@ server {
     }
 
     location ^~ /api/ {
-        proxy_pass http://${UPSTREAM_COMPLEMENTARIOS};
+        set $alpha_complementarios ${UPSTREAM_COMPLEMENTARIOS};
+        proxy_pass http://$alpha_complementarios;
     }
 
     location ^~ /assets/ {
