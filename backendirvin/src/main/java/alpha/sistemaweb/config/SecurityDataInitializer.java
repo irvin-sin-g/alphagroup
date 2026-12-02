@@ -25,7 +25,9 @@ public class SecurityDataInitializer
 
     private static final String
             CORREO_RECEPCION =
-                "recepcion@alphagroup.local";
+                "recepcion@alphagroup";
+
+    private static final String CORREO_RECEPCION_ANTERIOR = "recepcion@alphagroup.local";
 
     private final UsuarioRepository
             usuarioRepository;
@@ -54,14 +56,7 @@ public class SecurityDataInitializer
             return;
         }
 
-        var adminAnterior = usuarioRepository.findByCorreoIgnoreCase(CORREO_ADMIN_ANTERIOR);
-        if (adminAnterior.isPresent()) {
-            Usuario usuario = adminAnterior.get();
-            if (usuario.getRol() != Rol.ADMIN) {
-                throw new IllegalStateException("La cuenta anterior no tiene el rol ADMIN");
-            }
-            usuario.setCorreo(CORREO_ADMIN);
-            usuarioRepository.save(usuario);
+        if (migrarCorreoAnterior(CORREO_ADMIN_ANTERIOR, CORREO_ADMIN, Rol.ADMIN)) {
             return;
         }
 
@@ -109,6 +104,10 @@ public class SecurityDataInitializer
             return;
         }
 
+        if (migrarCorreoAnterior(CORREO_RECEPCION_ANTERIOR, CORREO_RECEPCION, Rol.RECEPCIONISTA)) {
+            return;
+        }
+
         String password =
                 obtenerPassword(
                         "ALPHA_RECEPCION_PASSWORD");
@@ -142,6 +141,21 @@ public class SecurityDataInitializer
         System.out.println(
                 "========================================");
         System.out.println();
+    }
+
+    private boolean migrarCorreoAnterior(String anterior, String nuevo, Rol rol) {
+        var cuentaAnterior = usuarioRepository.findByCorreoIgnoreCase(anterior);
+        if (cuentaAnterior.isEmpty()) {
+            return false;
+        }
+
+        Usuario usuario = cuentaAnterior.get();
+        if (usuario.getRol() != rol) {
+            throw new IllegalStateException("La cuenta anterior no tiene el rol esperado: " + rol);
+        }
+        usuario.setCorreo(nuevo);
+        usuarioRepository.save(usuario);
+        return true;
     }
 
     private String obtenerPassword(
