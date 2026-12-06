@@ -37,8 +37,8 @@ async function request(ruta, { method = "GET", body } = {}, base, obtenerToken) 
   const datos = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401) {
-      if (base === API_SERVICIOS) cerrarSesionGlobal();
-      else await apiServicios("/api/auth/me").catch(() => {});
+      if (base !== API_SERVICIOS) await apiServicios("/api/auth/me").catch(() => {});
+      else if (ruta !== "/api/auth/logout") cerrarSesionGlobal();
     }
     const detalle = datos?.detalles?.length ? ` (${datos.detalles.join("; ")})` : "";
     const error = new Error((datos?.mensaje ?? datos?.message ?? `Error ${res.status}`) + detalle);

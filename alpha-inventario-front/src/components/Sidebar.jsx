@@ -19,7 +19,6 @@ export default function Sidebar() {
     setError("");
     try {
       await cerrarSesion();
-      window.location.replace(urlServicios("/login"));
     } catch (err) {
       setError(err.message);
     }

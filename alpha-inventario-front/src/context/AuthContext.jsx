@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { apiServicios } from "../api.js";
+import { urlServicios } from "../config/urls.js";
 import { registrarCierreSesion } from "../sesionGlobal.js";
 
 const AuthContext = createContext(null);
@@ -44,7 +45,7 @@ export function AuthProvider({ children }) {
     } catch (error) {
       if (error.status !== 401) throw error;
     }
-    setUsuario(null);
+    window.location.replace(urlServicios("/login"));
   }
 
   return <AuthContext.Provider value={{ usuario, cargando, cerrarSesion }}>
