@@ -18,4 +18,5 @@ public class ProductoResponse {
     private double precio;
     private String descripcion;
     private boolean activo;
+    private int existencia;
 }

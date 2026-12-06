@@ -1,3 +1,5 @@
+import { urlComplementarios } from "../config/urls";
+import { useAuth } from "../context/AuthContext";
 import {
     Banknote,
     Calculator,
@@ -32,6 +34,8 @@ import {
 } from "../service/ventaService";
 
 function PuntoVenta() {
+
+    const { tieneRol } = useAuth();
 
     const navigate =
         useNavigate();
@@ -133,6 +137,8 @@ function PuntoVenta() {
         producto
     ) => {
 
+        if (producto.existencia <= 0) return;
+
         setVentaRegistrada(null);
         setMensaje("");
         setError("");
@@ -156,8 +162,7 @@ function PuntoVenta() {
                                 ? {
                                     ...item,
                                     cantidad:
-                                        item.cantidad
-                                        + 1,
+                                        Math.min(item.cantidad + 1, producto.existencia),
                                 }
                                 : item
                     );
@@ -188,8 +193,7 @@ function PuntoVenta() {
                                 ? {
                                     ...item,
                                     cantidad:
-                                        item.cantidad
-                                        + cambio,
+                                        Math.min(item.cantidad + cambio, item.existencia),
                                 }
                                 : item
                     )
@@ -365,6 +369,8 @@ function PuntoVenta() {
                                     item.id,
                                 cantidad:
                                     item.cantidad,
+                                precioEsperado:
+                                    item.precio,
                             })
                         ),
                 });
@@ -390,13 +396,25 @@ function PuntoVenta() {
 
             setCarrito([]);
             setMontoRecibido("");
+            setProductos(actual => actual.map(producto => ({
+                ...producto,
+                existencia: producto.existencia - (carrito.find(item => item.id === producto.id)?.cantidad || 0),
+            })));
 
         } catch (err) {
 
             setError(
-                err.response?.data?.mensaje
+                err.response?.data?.mensaje || err.response?.data?.message || err.response?.data?.detail
                 || "No se pudo registrar la venta."
             );
+            if (err.response?.status === 409) {
+                try {
+                    setProductos(await obtenerProductos());
+                    setCarrito([]);
+                } catch {
+                    // Keep the checkout error visible if the catalog cannot be refreshed.
+                }
+            }
 
         } finally {
 
@@ -428,13 +446,12 @@ function PuntoVenta() {
 
                 <div className="page-header-actions">
 
-                    <Link
-                        to="/punto-venta/productos"
-                        className="btn-secondary"
-                    >
-                        <Package size={17} />
-                        Productos
-                    </Link>
+                    {tieneRol("ADMIN") && (
+                        <a href={urlComplementarios("/inventario")} className="btn-secondary">
+                            <Package size={17} />
+                            Inventario
+                        </a>
+                    )}
 
                     <Link
                         to="/punto-venta/historial"
@@ -533,6 +550,7 @@ function PuntoVenta() {
                                     }
                                     type="button"
                                     className="producto-card"
+                                    disabled={producto.existencia <= 0}
                                     onClick={() =>
                                         agregar(
                                             producto
@@ -566,7 +584,7 @@ function PuntoVenta() {
                                     </b>
 
                                     <small>
-                                        + Agregar
+                                        {producto.existencia > 0 ? `${producto.existencia} disponibles` : "Agotado"}
                                     </small>
 
                                 </button>

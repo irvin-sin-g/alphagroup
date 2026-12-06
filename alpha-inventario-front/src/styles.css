@@ -6,9 +6,9 @@
 :root {
   /* Paleta de identidad ALPHA GROUP (línea masculina) — cámbiala aquí para ajustar toda la app */
   --alpha-blanco: #ffffff;
-  --alpha-gris-claro: #f3f3f3;
+  --alpha-gris-claro: #f8f7f4;
   --alpha-gris-medio: #bdbdbd;
-  --alpha-dorado: #c9a04a;
+  --alpha-dorado: #c9a044;
   --alpha-dorado-premium: #b88a2e;
   --alpha-negro: #111111;
 
@@ -19,7 +19,7 @@
   --color-tarjeta: var(--alpha-blanco);
   --color-texto: var(--alpha-negro);
   --color-texto-apagado: #6b6b6b;
-  --color-borde: #e0e0e0;
+  --color-borde: #e5e2dc;
   --color-peligro: #b3261e;
   --color-ok: #1b7f4d;
   --color-bajo: #b45309;
@@ -59,7 +59,7 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Navegación lateral y panel de inicio */
 .app-shell { min-height: 100vh; display: flex; }
-.sidebar { width: 258px; flex: 0 0 258px; min-height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 16px; color: #fff; background: var(--color-primario); border-right: 3px solid var(--alpha-dorado); }
+.sidebar { width: 258px; flex: 0 0 258px; min-height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 16px; color: #fff; background: var(--color-primario); border-right: 1px solid #292929; }
 .sidebar-marca { display: flex; align-items: center; gap: 12px; padding: 0 10px 24px; border-bottom: 1px solid rgb(255 255 255 / 16%); }
 .sidebar-marca .logo { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: var(--alpha-dorado); color: #111; font-family: var(--fuente-titulo); font-size: 1.25rem; }
 .sidebar-marca strong, .sidebar-marca small, .sidebar-perfil strong, .sidebar-perfil small { display: block; }
@@ -69,7 +69,7 @@ button, input, select, textarea { font-family: inherit; }
 .sidebar-link { min-height: 42px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 0; border-radius: 8px; color: #eee; background: transparent; text-decoration: none; font: inherit; text-align: left; cursor: pointer; }
 .sidebar-link:hover, .sidebar-link.activa { color: #fff; background: rgb(201 160 74 / 24%); }
 .sidebar-link.activa { box-shadow: inset 3px 0 var(--alpha-dorado); }
-.sidebar-servicios { margin-top: 18px; border-top: 1px solid rgb(255 255 255 / 16%); border-radius: 0; padding-top: 18px; }
+.sidebar-servicios { font-weight: 700; }
 .sidebar-pie { margin-top: auto; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 16%); }
 .sidebar-perfil { display: flex; gap: 10px; align-items: center; padding: 8px 10px 12px; }
 .sidebar-salir { width: 100%; }
@@ -82,7 +82,7 @@ button, input, select, textarea { font-family: inherit; }
 .panel-tarjeta:hover { border-color: var(--alpha-dorado); transform: translateY(-2px); }
 .panel-icono { color: var(--alpha-dorado-premium); }
 .panel-abrir { margin-top: auto; font-weight: 600; }
-@media (max-width: 720px) { .app-shell { display: block; } .sidebar { width: 100%; min-height: unset; padding: 12px; border-right: 0; border-bottom: 3px solid var(--alpha-dorado); } .sidebar-marca { padding-bottom: 12px; } .sidebar-seccion, .sidebar-servicios, .sidebar-pie { display: none; } .sidebar-nav { display: flex; overflow-x: auto; padding-top: 10px; } .sidebar-link { white-space: nowrap; } .contenido { padding: 22px 16px; } }
+@media (max-width: 720px) { .app-shell { display: block; } .sidebar { width: 100%; min-height: unset; padding: 12px; border-right: 0; border-bottom: 3px solid var(--alpha-dorado); } .sidebar-marca { padding-bottom: 12px; } .sidebar-seccion { display: none; } .sidebar-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-top: 8px; } .sidebar-salir { width: auto; } .sidebar-nav { display: flex; overflow-x: auto; padding-top: 10px; } .sidebar-link { white-space: nowrap; } .contenido { padding: 22px 16px; } }
 
 /* ---------- Botones ---------- */
 .btn {

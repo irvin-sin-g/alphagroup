@@ -1,5 +1,7 @@
 package alpha.sistemaweb.dto;
 
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -18,4 +20,7 @@ public class DetalleVentaRequest {
 
     @Min(value = 1, message = "La cantidad debe ser de al menos 1")
     private int cantidad;
+
+    @DecimalMin(value = "0.00", inclusive = false)
+    private BigDecimal precioEsperado;
 }

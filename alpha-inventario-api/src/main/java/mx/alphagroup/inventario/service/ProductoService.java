@@ -1,5 +1,7 @@
 package mx.alphagroup.inventario.service;
 
+import java.math.BigDecimal;
+
 import mx.alphagroup.inventario.dto.AlertaStockResponse;
 import mx.alphagroup.inventario.dto.ProductoCreateRequest;
 import mx.alphagroup.inventario.dto.ProductoEliminado;
@@ -55,8 +57,9 @@ public class ProductoService {
             throw new NegocioException(HttpStatus.CONFLICT,
                     "Ya existe un producto llamado '" + nombre + "' (puede estar dado de baja).");
         }
-        Producto p = productoRepository.save(new Producto(nombre, buscarCategoria(r.categoriaId()), r.cantidad(),
-                r.costoUnitario(), r.precioVenta(), r.stockMinimo()));
+        Categoria categoria = buscarCategoria(r.categoriaId());
+        Producto p = productoRepository.save(new Producto(nombre, categoria, r.cantidad(),
+                r.costoUnitario(), precioVenta(categoria, r.precioVenta()), r.stockMinimo()));
         if (r.cantidad() > 0) {
             movimientoRepository.save(new MovimientoInventario(p, TipoMovimiento.ENTRADA, r.cantidad(),
                     p.getCantidad(), "Alta inicial del producto", actor == null ? null : actor.getId(), actor == null ? null : actor.getCorreo()));
@@ -75,9 +78,13 @@ public class ProductoService {
         p.setNombre(nombre);
         p.setCategoria(buscarCategoria(r.categoriaId()));
         p.setCostoUnitario(r.costoUnitario());
-        p.setPrecioVenta(r.precioVenta());
+        p.setPrecioVenta(precioVenta(p.getCategoria(), r.precioVenta()));
         p.setStockMinimo(r.stockMinimo());
         return ProductoResponse.from(p);
+    }
+
+    private BigDecimal precioVenta(Categoria categoria, BigDecimal precio) {
+        return precio == null || (categoria != null && !categoria.isEsDeVenta()) ? BigDecimal.ZERO : precio;
     }
 
     /** Motivos válidos al eliminar un producto. */

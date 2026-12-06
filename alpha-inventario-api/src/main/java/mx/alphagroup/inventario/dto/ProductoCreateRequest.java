@@ -13,6 +13,6 @@ public record ProductoCreateRequest(
         Long categoriaId,
         @NotNull @Min(0) Integer cantidad,
         @NotNull @DecimalMin("0.00") BigDecimal costoUnitario,
-        @NotNull @DecimalMin("0.00") BigDecimal precioVenta,
+        @DecimalMin("0.00") BigDecimal precioVenta,
         @NotNull @Min(0) Integer stockMinimo) {
 }

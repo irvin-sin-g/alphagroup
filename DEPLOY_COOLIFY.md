@@ -1,5 +1,23 @@
 # Despliegue de Alpha Group en Coolify
 
+## Integración de clientes, inventario y Caja
+
+El panel, el inicio de sesión y el registro se sirven desde Irvin. Los módulos de Complementarios mantienen sus rutas y redirigen a la entrada central cuando hace falta iniciar sesión. La vuelta a un módulo se limita a las rutas de Complementarios configuradas.
+
+El alta de Clientes ahora requiere correo y contraseña inicial. El backend guarda el cliente y su cuenta con rol CLIENTE en una transacción, con contraseña almacenada como hash BCrypt. Para vincular un cliente anterior sin cuenta, entra como administrador, edita su ficha e indica un correo único y una contraseña inicial. También puede completar el registro público si cumple los controles de identidad que ya existen.
+
+Caja consulta los artículos activos que tienen precio de venta positivo en `inventario_productos`. El inventario registra el movimiento `SALIDA_VENTA` y la existencia se descuenta en la misma transacción que guarda la venta. El detalle conserva el nombre y precio al vender. Los tickets históricos siguen referenciando `productos`.
+
+### Auditoría y orden de despliegue
+
+La revisión de solo lectura del 6 de diciembre de 2026 encontró un cliente activo sin cuenta, un producto activo en el catálogo anterior, un detalle histórico y cero productos activos con precio de venta en el inventario actual. La revisión no encontró grupos de correos duplicados entre clientes activos, existencias negativas ni citas asignadas a usuarios inexistentes. Se confirmaron las claves foráneas de usuario a cliente, inventario a categoría, movimiento a inventario y detalle a venta. La identidad de las citas todavía se valida en la aplicación. La ausencia de huérfanos en la auditoría no equivale a una clave foránea.
+
+1. Respaldar el esquema compartido e identificar en Inventario el artículo del catálogo anterior. Registrar el artículo, su precio y la existencia física antes de activar la Caja nueva. El catálogo anterior no registra existencias y no se copia de forma automática.
+2. Ejecutar una sola vez [integracion-inventario.sql](backendirvin/db/integracion-inventario.sql) en el esquema MySQL compartido antes de desplegar el backend Irvin. La migración conserva los detalles antiguos, admite la referencia nueva a inventario y exige una única referencia de producto por detalle.
+3. Desplegar ambos backends y después ambos frontends. Verificar alta de cliente, Fisioterapia o Maderoterapia con ese cliente, disponibilidad para Caja, una venta con salida de inventario y la lectura de tickets antiguos.
+
+La migración se ensayó en MySQL aislado usando la estructura de producción y datos ficticios. Se comprobó que se conserva el ticket anterior, que el catálogo excluye artículos sin precio y que el stock, el movimiento y la venta se revierten juntos. La migración y el cambio de catálogo siguen pendientes de aplicar en producción.
+
 ## Arquitectura
 
 Coolify termina TLS y entrega el tráfico de un único origen HTTPS al Nginx del frontend de Irvin. El frontend de Alberto conserva su propia compilación, su contenedor y su despliegue. Los dos backends siguen siendo aplicaciones independientes y conservan su acceso a MySQL.

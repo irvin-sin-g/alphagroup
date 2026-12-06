@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { urlComplementarios } from "./config/urls";
 import {
     BrowserRouter,
     Navigate,
@@ -57,8 +59,6 @@ import PlanesMembresia
 import HistorialVentas
     from "./pages/puntoventa/HistorialVentas";
 
-import Productos
-    from "./pages/puntoventa/Productos";
 
 import TicketVenta
     from "./pages/puntoventa/TicketVenta";
@@ -121,6 +121,11 @@ function RutaInicial() {
             replace
         />
     );
+}
+
+function IrAInventario() {
+    useEffect(() => window.location.replace(urlComplementarios("/inventario")), []);
+    return null;
 }
 
 function App() {
@@ -345,33 +350,8 @@ function App() {
                         }
                     />
 
-                    {/* Productos:
-                        nueva ruta estándar */}
-
-                    <Route
-                        path="/productos"
-                        element={
-                            <ProtectedRoute
-                                roles={[
-                                    "ADMIN",
-                                ]}
-                            >
-                                <Productos />
-                            </ProtectedRoute>
-                        }
-                    />
-
-                    {/* Ruta anterior */}
-
-                    <Route
-                        path="/punto-venta/productos"
-                        element={
-                            <Navigate
-                                to="/productos"
-                                replace
-                            />
-                        }
-                    />
+                    <Route path="/productos" element={<IrAInventario />} />
+                    <Route path="/punto-venta/productos" element={<IrAInventario />} />
 
                     <Route
                         path="/usuarios"

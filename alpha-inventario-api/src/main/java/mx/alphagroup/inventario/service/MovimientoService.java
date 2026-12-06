@@ -28,7 +28,7 @@ public class MovimientoService {
     public MovimientoResponse registrar(MovimientoRequest r, CentralUserPrincipal actor) {
         if (r.tipo() == TipoMovimiento.SALIDA_VENTA) {
             throw new NegocioException(HttpStatus.BAD_REQUEST,
-                    "SALIDA_VENTA ya no se usa: registra la salida como MERMA con su motivo.");
+                    "Las salidas por venta se registran desde el punto de venta.");
         }
         Producto p = productoRepository.findActivoByIdForUpdate(r.productoId())
                 .orElseThrow(() -> new NegocioException(HttpStatus.NOT_FOUND,

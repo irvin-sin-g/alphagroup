@@ -35,9 +35,11 @@ const formularioInicial = {
     apellidos: "",
     telefono: "",
     correo: "",
+    password: "",
 };
 
 function Clientes() {
+    const { tieneRol } = useAuth();
 
     const [
         clientes,
@@ -201,6 +203,11 @@ function Clientes() {
                 "Ingresa un correo electrónico válido.";
         }
 
+        if (!editandoId && !formulario.correo.trim()) nuevos.correo = "Ingresa el correo de acceso.";
+        if ((!editandoId || formulario.password) && (formulario.password || "").length < 8) {
+            nuevos.password = "Ingresa una contraseña inicial de al menos 8 caracteres.";
+        }
+
         setErrores(nuevos);
 
         return (
@@ -276,7 +283,7 @@ function Clientes() {
                 clienteGuardado =
                     await actualizarCliente(
                         editandoId,
-                        formulario
+                        { ...formulario, password: formulario.password || null }
                     );
 
             } else {
@@ -687,10 +694,26 @@ function Clientes() {
                                 )}
 
                                 <span className="input-help">
-                                    Dato de contacto opcional.
+                                    Correo para iniciar sesión.
                                 </span>
 
                             </div>
+                            {(!editandoId || tieneRol("ADMIN")) && <div className="form-group">
+                                <label htmlFor="cliente-password">Contraseña de acceso {!editandoId && "*"}</label>
+                                <input
+                                    id="cliente-password"
+                                    name="password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={formulario.password || ""}
+                                    onChange={manejarCambio}
+                                    minLength={8}
+                                    maxLength={72}
+                                    required={!editandoId}
+                                />
+                                {errores.password && <small className="input-error">{errores.password}</small>}
+                            </div>}
+
 
                         </div>
 
@@ -933,3 +956,4 @@ function Clientes() {
 }
 
 export default Clientes;
+import { useAuth } from "../../context/AuthContext";

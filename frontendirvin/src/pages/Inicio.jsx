@@ -1,9 +1,12 @@
+import { urlComplementarios } from "../config/urls";
 import {
     BarChart3,
     CalendarDays,
     CalendarRange,
     CreditCard,
     Dumbbell,
+    Stethoscope,
+    UserRound,
     Package,
     ShieldCheck,
     Tags,
@@ -66,14 +69,10 @@ function Inicio() {
                 CreditCard,
         },
         {
-            titulo:
-                "Productos",
-
-            texto:
-                "Administrar el catálogo del punto de venta.",
-
-            ruta:
-                "/productos",
+            titulo: "Inventario",
+            texto: "Gestionar existencias, categorías y precios.",
+            ruta: urlComplementarios("/inventario"),
+            externo: true,
 
             icono:
                 Package,
@@ -244,6 +243,10 @@ function Inicio() {
         === "ADMIN"
             ? accesosAdmin
             : accesosRecepcion;
+    const complementarios = [
+        { titulo: "Citas", texto: "Gestionar fisioterapia y maderoterapia.", ruta: urlComplementarios("/citas"), icono: Stethoscope, externo: true },
+        { titulo: "Guardería", texto: "Registrar ingresos y egresos.", ruta: urlComplementarios("/guarderia"), icono: UserRound, externo: true },
+    ];
 
     return (
 
@@ -274,7 +277,7 @@ function Inicio() {
 
             <div className="quick-access-grid">
 
-                {accesos.map(
+                {[...accesos, ...complementarios].map(
                     (acceso) => {
 
                         const Icon =
@@ -286,6 +289,7 @@ function Inicio() {
                                 to={
                                     acceso.ruta
                                 }
+                                reloadDocument={acceso.externo}
                                 className="quick-access-card"
                                 key={
                                     acceso.ruta

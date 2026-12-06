@@ -1,3 +1,4 @@
+import { useRegresoComplementarios } from "../config/regresoComplementarios";
 import {
     ArrowLeft,
     LockKeyhole,
@@ -13,7 +14,6 @@ import {
 import {
     Link,
     Navigate,
-    useNavigate,
 } from "react-router-dom";
 
 import InternationalPhoneField
@@ -51,8 +51,6 @@ function Registro() {
         registrarCliente,
     } = useAuth();
 
-    const navigate =
-        useNavigate();
 
     const [
         formulario,
@@ -75,6 +73,10 @@ function Registro() {
         errorGeneral,
         setErrorGeneral,
     ] = useState("");
+
+    const regreso = useRegresoComplementarios(usuario);
+
+    if (usuario && regreso) return null;
 
     if (cargando) {
 
@@ -250,13 +252,7 @@ function Registro() {
                         formulario.confirmarPassword,
                 });
 
-                navigate(
-                    "/mi-cuenta",
-                    {
-                        replace:
-                            true,
-                    }
-                );
+
 
             } catch (err) {
 
@@ -650,7 +646,7 @@ function Registro() {
                 >
 
                     <Link
-                        to="/login"
+                        to={"/login" + regreso}
                         style={{
                             display:
                                 "inline-flex",

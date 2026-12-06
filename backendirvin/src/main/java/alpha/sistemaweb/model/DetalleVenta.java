@@ -32,11 +32,14 @@ public class DetalleVenta {
     @JoinColumn(name = "venta_id", nullable = false)
     private Venta venta;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "producto_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "producto_id")
     private Producto producto;
 
-    @Column(nullable = false, length = 100)
+    @Column(name = "inventario_producto_id")
+    private Long inventarioProductoId;
+
+    @Column(nullable = false, length = 120)
     private String nombreProducto;
 
     @Column(nullable = false)

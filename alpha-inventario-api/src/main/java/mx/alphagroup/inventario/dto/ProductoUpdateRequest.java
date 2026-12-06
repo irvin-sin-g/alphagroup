@@ -12,6 +12,6 @@ public record ProductoUpdateRequest(
         @NotBlank @Size(max = 120) String nombre,
         Long categoriaId,
         @NotNull @DecimalMin("0.00") BigDecimal costoUnitario,
-        @NotNull @DecimalMin("0.00") BigDecimal precioVenta,
+        @DecimalMin("0.00") BigDecimal precioVenta,
         @NotNull @Min(0) Integer stockMinimo) {
 }

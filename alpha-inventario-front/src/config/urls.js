@@ -12,3 +12,7 @@ export const FRONT_SERVICIOS = quitarBarraFinal(
 export const FRONT_COMPLEMENTARIOS = quitarBarraFinal(
   import.meta.env.VITE_FRONT_COMPLEMENTARIOS || import.meta.env.BASE_URL,
 );
+
+export function urlServicios(path = "/", next) {
+  return FRONT_SERVICIOS + path + (next ? "?next=" + encodeURIComponent(next) : "");
+}

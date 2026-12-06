@@ -2,6 +2,12 @@ package alpha.sistemaweb.service.impl;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +17,9 @@ import org.springframework.web.multipart.MultipartFile;
 import alpha.sistemaweb.dto.ClienteRequest;
 import alpha.sistemaweb.dto.ClienteResponse;
 import alpha.sistemaweb.model.Cliente;
+import alpha.sistemaweb.model.Rol;
+import alpha.sistemaweb.model.Usuario;
+import alpha.sistemaweb.repository.UsuarioRepository;
 import alpha.sistemaweb.repository.ClienteRepository;
 import alpha.sistemaweb.service.ClienteService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +38,8 @@ public class ClienteServiceImpl implements ClienteService {
             );
 
     private final ClienteRepository clienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional(readOnly = true)
@@ -55,6 +66,7 @@ public class ClienteServiceImpl implements ClienteService {
     public ClienteResponse crear(
             ClienteRequest request) {
 
+        validarCredenciales(request);
         Cliente cliente = Cliente.builder()
                 .nombre(
                         request.getNombre().trim())
@@ -69,8 +81,9 @@ public class ClienteServiceImpl implements ClienteService {
                 .activo(true)
                 .build();
 
-        return convertirAResponse(
-                clienteRepository.save(cliente));
+        Cliente guardado = clienteRepository.save(cliente);
+        guardarCuenta(guardado, request, Usuario.builder().rol(Rol.CLIENTE).cliente(guardado).build());
+        return convertirAResponse(guardado);
     }
 
     @Override
@@ -92,12 +105,26 @@ public class ClienteServiceImpl implements ClienteService {
                 normalizarOpcional(
                         request.getTelefono()));
 
-        cliente.setCorreo(
-                normalizarOpcional(
-                        request.getCorreo()));
+        var cuenta = usuarioRepository.findByClienteId(id);
+        if (cuenta.isPresent() || request.getPassword() != null) {
+            String correo = normalizarOpcional(request.getCorreo());
+            boolean cambiaIdentidad = cuenta.map(usuario -> !usuario.getCorreo().equalsIgnoreCase(correo))
+                    .orElse(false);
+            if (cambiaIdentidad || request.getPassword() != null) {
+                var sesion = SecurityContextHolder.getContext().getAuthentication();
+                if (sesion == null || sesion.getAuthorities().stream()
+                        .noneMatch(rol -> "ROLE_ADMIN".equals(rol.getAuthority()))) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Solo administración puede cambiar las credenciales de un cliente existente");
+                }
+            }
+            var usuario = cuenta.orElseGet(() -> Usuario.builder().rol(Rol.CLIENTE).cliente(cliente).build());
+            guardarCuenta(cliente, request, usuario);
+        } else {
+            cliente.setCorreo(normalizarOpcional(request.getCorreo()));
+        }
 
-        return convertirAResponse(
-                clienteRepository.save(cliente));
+        return convertirAResponse(cliente);
     }
 
     @Override
@@ -108,8 +135,47 @@ public class ClienteServiceImpl implements ClienteService {
                 buscarCliente(id);
 
         cliente.setActivo(false);
+        usuarioRepository.findByClienteId(id).ifPresent(usuario -> usuario.setActivo(false));
 
         clienteRepository.save(cliente);
+    }
+
+    private void validarCredenciales(ClienteRequest request) {
+        if (normalizarOpcional(request.getCorreo()) == null || request.getPassword() == null
+                || request.getPassword().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El correo y la contraseña son obligatorios para crear la cuenta");
+        }
+    }
+
+    private void guardarCuenta(Cliente cliente, ClienteRequest request, Usuario usuario) {
+        String correo = normalizarOpcional(request.getCorreo());
+        if (correo == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cliente con cuenta necesita un correo");
+        }
+        correo = correo.toLowerCase(Locale.ROOT);
+        if (clienteRepository.findByActivoTrueAndCorreoIgnoreCase(correo).stream()
+                .anyMatch(otro -> !otro.getId().equals(cliente.getId()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo pertenece a otro cliente activo");
+        }
+        var existente = usuarioRepository.findByCorreoIgnoreCase(correo);
+        if (existente.isPresent() && !existente.get().getId().equals(usuario.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese correo ya está asociado a otra cuenta");
+        }
+        if (usuario.getId() == null) {
+            validarCredenciales(request);
+        }
+        String password = request.getPassword();
+        if (password != null) {
+            if (password.isBlank() || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Contraseña inválida");
+            }
+            usuario.setPassword(passwordEncoder.encode(password));
+        }
+        cliente.setCorreo(correo);
+        usuario.setCorreo(correo);
+        String nombre = cliente.getNombre() + " " + cliente.getApellidos();
+        usuario.setNombre(nombre.substring(0, Math.min(nombre.length(), 120)));
+        usuarioRepository.save(usuario);
     }
 
     @Override

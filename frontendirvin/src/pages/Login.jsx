@@ -1,3 +1,4 @@
+import { useRegresoComplementarios } from "../config/regresoComplementarios";
 import {
     LockKeyhole,
     LogIn,
@@ -49,6 +50,10 @@ function Login() {
         error,
         setError,
     ] = useState("");
+
+    const regreso = useRegresoComplementarios(usuario);
+
+    if (usuario && regreso) return null;
 
     if (cargando) {
 
@@ -295,7 +300,7 @@ function Login() {
                     </p>
 
                     <Link
-                        to="/registro"
+                        to={"/registro" + regreso}
                         className="btn-secondary"
                         style={{
                             display:

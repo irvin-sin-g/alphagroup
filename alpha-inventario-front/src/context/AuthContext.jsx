@@ -38,22 +38,6 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  async function iniciarSesion(correo, password) {
-    const actual = await apiServicios("/api/auth/login", {
-      method: "POST", body: { correo, password },
-    });
-    const normalizado = adaptarUsuario(actual);
-    setUsuario(normalizado);
-    return normalizado;
-  }
-
-  async function registrar(datos) {
-    const actual = await apiServicios("/api/auth/registro", { method: "POST", body: datos });
-    const normalizado = adaptarUsuario(actual);
-    setUsuario(normalizado);
-    return normalizado;
-  }
-
   async function cerrarSesion() {
     try {
       await apiServicios("/api/auth/logout", { method: "POST" });
@@ -63,7 +47,7 @@ export function AuthProvider({ children }) {
     setUsuario(null);
   }
 
-  return <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, registrar, cerrarSesion }}>
+  return <AuthContext.Provider value={{ usuario, cargando, cerrarSesion }}>
     {children}
   </AuthContext.Provider>;
 }

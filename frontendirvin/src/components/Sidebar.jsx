@@ -7,7 +7,6 @@ import {
     FileBarChart2,
     Home,
     LogOut,
-    Package,
     ShieldCheck,
     ShoppingCart,
     Stethoscope,
@@ -438,33 +437,7 @@ function Sidebar({
 
                         </NavLink>
 
-                        {esAdmin && (
 
-                            <NavLink
-                                to="/productos"
-                                className={
-                                    obtenerClase
-                                }
-                                onClick={
-                                    cerrarEnMovil
-                                }
-                            >
-
-                                <Package
-                                    size={18}
-                                />
-
-                                <span>
-                                    Productos
-                                </span>
-
-                                <ChevronRight
-                                    size={14}
-                                    className="sidebar-arrow"
-                                />
-
-                            </NavLink>
-                        )}
 
                         <NavLink
                             to="/ventas/historial"
