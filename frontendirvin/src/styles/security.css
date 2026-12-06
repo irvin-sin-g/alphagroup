@@ -527,6 +527,18 @@
 
     .cliente-header {
         align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .cliente-header nav {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .cliente-header nav a {
+        flex-shrink: 0;
     }
 
     .cliente-header-user > div {

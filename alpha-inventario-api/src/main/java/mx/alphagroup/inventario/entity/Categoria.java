@@ -22,7 +22,7 @@ public class Categoria {
     @Column(nullable = false)
     private boolean activa = true;
 
-    /** True = categoría de productos que se venden (captura costo y precio). False = solo control de existencias. */
+    /** Configuración de la categoría para costos y stock mínimo. El precio de venta pertenece al producto. */
     @Column(nullable = false)
     private boolean esDeVenta = true;
 

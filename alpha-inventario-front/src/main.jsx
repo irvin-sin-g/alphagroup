@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import { ToastProvider } from "./components/toast.jsx";
 import "./fonts.css";
 import "./styles.css";
+import "./navigation.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,48 +1,713 @@
-import { useState } from "react";
-import { NavLink } from "react-router-dom";
-import { CalendarDays, ClipboardList, Dog, LayoutDashboard, LogOut, Package, UserRound, BarChart3, Users, ShoppingCart, Dumbbell, CalendarCheck } from "lucide-react";
-import { useAuth } from "../context/AuthContext.jsx";
-import { urlServicios } from "../config/urls.js";
+// Generated from frontendirvin by scripts/sync-navigation.mjs.
+import { NavLink, ComplementaryLink } from "./shellLinks.jsx";
+import {
+    CalendarDays,
+    CalendarRange,
+    ChevronRight,
+    CreditCard,
+    Dumbbell,
+    FileBarChart2,
+    Home,
+    LogOut,
+    ShieldCheck,
+    ShoppingCart,
+    Stethoscope,
+    Ticket,
+    UserRound,
+    Users,
+    Warehouse,
+    X,
+} from "lucide-react";
 
-const enlaces = [
-  { to: "/inventario", etiqueta: "Inventario", icono: Package, roles: ["GERENTE"] },
-  { to: "/reportes/inventario", etiqueta: "Reportes", icono: BarChart3, roles: ["GERENTE"] },
-  { to: "/guarderia", etiqueta: "Guardería", icono: Dog, roles: ["GERENTE", "RECEPCIONISTA"] },
-  { to: "/citas", etiqueta: "Citas", icono: CalendarDays, roles: ["GERENTE", "RECEPCIONISTA"] },
-  { to: "/mi-cuenta/citas", etiqueta: "Mis citas", icono: ClipboardList, roles: ["USUARIO"] },
-];
+import {
+    useAuth,
+} from "./shellAuth.js";
 
-export default function Sidebar() {
-  const { usuario, cerrarSesion } = useAuth();
-  const [error, setError] = useState("");
-  async function salir() {
-    setError("");
-    try {
-      await cerrarSesion();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-  return <aside className="sidebar">
-    <div className="sidebar-marca"><span className="logo">AG</span><div><strong>ALPHA GROUP</strong><small>Sistema de gestión</small></div></div>
-    <div className="sidebar-seccion">SERVICIOS</div>
-    <nav className="sidebar-nav" aria-label="Servicios">
-      <a className="sidebar-link sidebar-servicios" href={urlServicios()}><LayoutDashboard size={18} aria-hidden="true" />Inicio</a>
-      {usuario.rol === "USUARIO" ? (
-        <a className="sidebar-link" href={urlServicios("/mi-cuenta/reservas")}><CalendarCheck size={18} aria-hidden="true" />Mis reservas</a>
-      ) : (
+import {
+    urlComplementarios,
+} from "../config/urls";
+
+function Sidebar({
+    open,
+    onClose,
+}) {
+
+    const {
+        usuario,
+        cerrarSesion,
+    } = useAuth();
+
+    const esAdmin =
+        usuario?.rol
+        === "ADMIN";
+
+    const cerrarEnMovil =
+        () => {
+
+            if (onClose) {
+
+                onClose();
+            }
+        };
+
+    const obtenerClase =
+        ({
+            isActive,
+        }) => {
+
+            return isActive
+                ? "sidebar-link active"
+                : "sidebar-link";
+        };
+
+    const manejarCerrarSesion =
+        async () => {
+
+            try {
+
+                await cerrarSesion();
+
+            } catch (error) {
+
+                window.alert(error.response?.data?.mensaje || "No fue posible cerrar sesión.");
+                return;
+            }
+
+        };
+
+    return (
+
         <>
-          <a className="sidebar-link" href={urlServicios("/clientes")}><Users size={18} aria-hidden="true" />Clientes</a>
-          <a className="sidebar-link" href={urlServicios("/membresias")}><Dumbbell size={18} aria-hidden="true" />Membresías</a>
-          <a className="sidebar-link" href={urlServicios("/punto-venta")}><ShoppingCart size={18} aria-hidden="true" />Punto de venta</a>
+
+            {open && (
+
+                <div
+                    className="sidebar-overlay"
+                    onClick={
+                        cerrarEnMovil
+                    }
+                />
+            )}
+
+            <aside
+                className={
+                    `sidebar ${
+                        open
+                            ? "sidebar-open"
+                            : ""
+                    }`
+                }
+            >
+
+                <div className="sidebar-brand">
+
+                    <div className="brand-mark">
+                        A
+                    </div>
+
+                    <div>
+
+                        <strong>
+                            ALPHA GROUP
+                        </strong>
+
+                        <span>
+                            Sistema Web
+                        </span>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        className="sidebar-close"
+                        onClick={
+                            cerrarEnMovil
+                        }
+                    >
+
+                        <X
+                            size={21}
+                        />
+
+                    </button>
+
+                </div>
+
+                <nav className="sidebar-navigation">
+
+                    <NavLink
+                        to="/panel"
+                        end
+                        className={
+                            obtenerClase
+                        }
+                        onClick={
+                            cerrarEnMovil
+                        }
+                    >
+
+                        <Home
+                            size={18}
+                        />
+
+                        <span>
+                            Inicio
+                        </span>
+
+                    </NavLink>
+
+                    <div className="sidebar-section">
+
+                        <div className="sidebar-section-title">
+
+                            <CreditCard
+                                size={13}
+                            />
+
+                            MEMBRESÍAS
+
+                        </div>
+
+                        <NavLink
+                            to="/membresias"
+                            end
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <CreditCard
+                                size={18}
+                            />
+
+                            <span>
+                                Resumen
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        <NavLink
+                            to="/clientes"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <Users
+                                size={18}
+                            />
+
+                            <span>
+                                Clientes
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        {esAdmin && (
+
+                            <NavLink
+                                to="/membresias/planes"
+                                className={
+                                    obtenerClase
+                                }
+                                onClick={
+                                    cerrarEnMovil
+                                }
+                            >
+
+                                <Ticket
+                                    size={18}
+                                />
+
+                                <span>
+                                    Planes
+                                </span>
+
+                                <ChevronRight
+                                    size={14}
+                                    className="sidebar-arrow"
+                                />
+
+                            </NavLink>
+                        )}
+
+                    </div>
+
+                    <div className="sidebar-section">
+
+                        <div className="sidebar-section-title">
+
+                            <CalendarDays
+                                size={13}
+                            />
+
+                            RESERVACIONES
+
+                        </div>
+
+                        <NavLink
+                            to="/reservaciones"
+                            end
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <CalendarDays
+                                size={18}
+                            />
+
+                            <span>
+                                Resumen
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        <NavLink
+                            to="/reservaciones/clases"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <Dumbbell
+                                size={18}
+                            />
+
+                            <span>
+                                Reservar clase
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        <NavLink
+                            to="/reservaciones/programacion"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <CalendarRange
+                                size={18}
+                            />
+
+                            <span>
+                                Programación
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        <NavLink
+                            to="/reservaciones/padel"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <CalendarDays
+                                size={18}
+                            />
+
+                            <span>
+                                Pádel
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        {esAdmin && (
+
+                            <NavLink
+                                to="/reservaciones/instructores"
+                                className={
+                                    obtenerClase
+                                }
+                                onClick={
+                                    cerrarEnMovil
+                                }
+                            >
+
+                                <UserRound
+                                    size={18}
+                                />
+
+                                <span>
+                                    Instructores
+                                </span>
+
+                                <ChevronRight
+                                    size={14}
+                                    className="sidebar-arrow"
+                                />
+
+                            </NavLink>
+                        )}
+
+                    </div>
+
+                    <div className="sidebar-section">
+
+                        <div className="sidebar-section-title">
+
+                            <ShoppingCart
+                                size={13}
+                            />
+
+                            PUNTO DE VENTA
+
+                        </div>
+
+                        <NavLink
+                            to="/ventas"
+                            end
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <ShoppingCart
+                                size={18}
+                            />
+
+                            <span>
+                                Nueva venta
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+
+
+                        <NavLink
+                            to="/ventas/historial"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <Ticket
+                                size={18}
+                            />
+
+                            <span>
+                                Historial
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                    </div>
+
+                    <div className="sidebar-section">
+
+                        <div className="sidebar-section-title">
+
+                            <Warehouse
+                                size={13}
+                            />
+
+                            SERVICIOS
+
+                        </div>
+
+                        {esAdmin && <ComplementaryLink
+                            href={
+                                urlComplementarios(
+                                    "/inventario"
+                                )
+                            }
+                            className="sidebar-link"
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <Warehouse
+                                size={18}
+                            />
+
+                            <span>
+                                Inventario
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </ComplementaryLink>}
+
+                        <ComplementaryLink
+                            href={
+                                urlComplementarios(
+                                    "/citas"
+                                )
+                            }
+                            className="sidebar-link"
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <Stethoscope
+                                size={18}
+                            />
+
+                            <span>
+                                Citas
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </ComplementaryLink>
+
+                        <ComplementaryLink
+                            href={
+                                urlComplementarios(
+                                    "/guarderia"
+                                )
+                            }
+                            className="sidebar-link"
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <UserRound
+                                size={18}
+                            />
+
+                            <span>
+                                Guardería
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </ComplementaryLink>
+
+                    </div>
+
+                    <div className="sidebar-section">
+
+                        <div className="sidebar-section-title">
+
+                            <FileBarChart2
+                                size={13}
+                            />
+
+                            INFORMACIÓN
+
+                        </div>
+
+                        <NavLink
+                            to="/reportes"
+                            className={
+                                obtenerClase
+                            }
+                            onClick={
+                                cerrarEnMovil
+                            }
+                        >
+
+                            <FileBarChart2
+                                size={18}
+                            />
+
+                            <span>
+                                Centro de reportes
+                            </span>
+
+                            <ChevronRight
+                                size={14}
+                                className="sidebar-arrow"
+                            />
+
+                        </NavLink>
+
+                        {esAdmin && (
+
+                            <ComplementaryLink
+                                href={
+                                    urlComplementarios(
+                                        "/reportes/inventario"
+                                    )
+                                }
+                                className="sidebar-link"
+                                onClick={
+                                    cerrarEnMovil
+                                }
+                            >
+
+                                <FileBarChart2
+                                    size={18}
+                                />
+
+                                <span>
+                                    Reportes inventario
+                                </span>
+
+                                <ChevronRight
+                                    size={14}
+                                    className="sidebar-arrow"
+                                />
+
+                            </ComplementaryLink>
+                        )}
+
+                    </div>
+
+                    {esAdmin && (
+
+                        <div className="sidebar-section">
+
+                            <div className="sidebar-section-title">
+
+                                <ShieldCheck
+                                    size={13}
+                                />
+
+                                SEGURIDAD
+
+                            </div>
+
+                            <NavLink
+                                to="/usuarios"
+                                className={
+                                    obtenerClase
+                                }
+                                onClick={
+                                    cerrarEnMovil
+                                }
+                            >
+
+                                <ShieldCheck
+                                    size={18}
+                                />
+
+                                <span>
+                                    Usuarios y roles
+                                </span>
+
+                                <ChevronRight
+                                    size={14}
+                                    className="sidebar-arrow"
+                                />
+
+                            </NavLink>
+
+                        </div>
+                    )}
+
+                </nav>
+
+                <div className="sidebar-footer sidebar-user-footer">
+
+                    <div className="sidebar-user-info">
+
+                        <strong>
+                            {usuario?.nombre}
+                        </strong>
+
+                        <span>
+                            {
+                                usuario?.rol
+                                === "ADMIN"
+                                    ? "Administrador"
+                                    : "Recepcionista"
+                            }
+                        </span>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        className="sidebar-logout"
+                        onClick={
+                            manejarCerrarSesion
+                        }
+                    >
+
+                        <LogOut
+                            size={16}
+                        />
+
+                        Cerrar sesión
+
+                    </button>
+
+                </div>
+
+            </aside>
+
         </>
-      )}
-    </nav>
-    <div className="sidebar-seccion">COMPLEMENTARIOS</div>
-    <nav className="sidebar-nav" aria-label="Navegación principal">
-      {enlaces.filter((e) => e.roles.includes(usuario.rol)).map(({ to, etiqueta, icono: Icono }) => <NavLink key={to} to={to} className={({ isActive }) => `sidebar-link${isActive ? " activa" : ""}`}><Icono size={18} aria-hidden="true" /><span>{etiqueta}</span></NavLink>)}
-    </nav>
-    {error && <p className="error-form" role="alert">{error}</p>}
-    <div className="sidebar-pie"><div className="sidebar-perfil"><UserRound size={18} /><div><strong>{usuario.nombreCompleto}</strong><small>{usuario.rol}</small></div></div><button className="sidebar-link sidebar-salir" onClick={salir}><LogOut size={18} /><span>Cerrar sesión</span></button></div>
-  </aside>;
+    );
 }
+
+export default Sidebar;

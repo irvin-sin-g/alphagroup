@@ -41,6 +41,8 @@ function Layout() {
 
                     <button
                         type="button"
+                        aria-label="Abrir el menú"
+                        aria-expanded={menuAbierto}
                         className="menu-button"
                         onClick={() =>
                             setMenuAbierto(

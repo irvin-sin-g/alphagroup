@@ -65,6 +65,7 @@ export default function Inventario({ soloLectura = false }) {
   // En "Productos de venta" la columna categoría del producto es una subcategoría libre
   // (las antiguas Agua, Hidratantes…); en el resto, la categoría ya es la tarjeta.
   const esVenta = categoriaActual?.esDeVenta ?? false;
+  const seDesactivaProducto = esVenta || productoAEliminar?.precioVenta > 0;
 
   /** Productos de la categoría en pantalla, filtrados por búsqueda. */
   function productosDeLaVista() {
@@ -99,7 +100,7 @@ export default function Inventario({ soloLectura = false }) {
       categoriaId: Number(f.get("categoriaId")) || vista,
       cantidad: Number(f.get("cantidad") || 0),
       costoUnitario: esVenta ? Number(f.get("costoUnitario")) : 0,
-      precioVenta: esVenta ? Number(f.get("precioVenta")) : 0,
+      precioVenta: f.get("precioVenta") === "" ? null : Number(f.get("precioVenta")),
       // Sin stock mínimo en las categorías de control (el back lo exige, se envía en 0).
       stockMinimo: esVenta ? Number(f.get("stockMinimo") || 0) : 0,
     };
@@ -169,7 +170,7 @@ export default function Inventario({ soloLectura = false }) {
     e.preventDefault();
     try {
       await api(`/api/productos/${productoAEliminar.id}`, { method: "DELETE" });
-      muestraToast(esVenta ? "Producto desactivado (status 0)." : "Producto eliminado.", "ok");
+      muestraToast(seDesactivaProducto ? "Producto desactivado." : "Producto eliminado.", "ok");
       setProductoAEliminar(null);
       setVerInactivos(false);
       await cargaProductos();
@@ -403,16 +404,17 @@ export default function Inventario({ soloLectura = false }) {
       ...(esVenta
         ? [
             { titulo: "Costo", ancho: 78, alinear: "der" },
-            { titulo: "Precio venta", ancho: 78, alinear: "der" },
             { titulo: "Mínimo", ancho: 46, alinear: "der" },
           ]
         : []),
+      { titulo: "Precio venta", ancho: 78, alinear: "der" },
       { titulo: "Estado", ancho: 70 },
     ];
     const filas = lista.map((p) => [
       p.nombre,
       String(p.cantidad),
-      ...(esVenta ? [dinero(p.costoUnitario), dinero(p.precioVenta), String(p.stockMinimo)] : []),
+      ...(esVenta ? [dinero(p.costoUnitario), String(p.stockMinimo)] : []),
+      p.precioVenta > 0 ? dinero(p.precioVenta) : "Sin precio",
       p.estadoStock,
     ]);
     const textoBusqueda = busqueda.trim();
@@ -458,11 +460,9 @@ export default function Inventario({ soloLectura = false }) {
           >
             Exportar PDF
           </button>
-          {esVenta && (
-            <button className="btn" onClick={() => setVerInactivos(!verInactivos)}>
-              {verInactivos ? "Ver activos" : "Ver inactivos"}
-            </button>
-          )}
+          <button className="btn" onClick={() => setVerInactivos(!verInactivos)}>
+            {verInactivos ? "Ver activos" : "Ver inactivos"}
+          </button>
           {!soloLectura && !verInactivos && (
             <button
               className="btn primario"
@@ -550,7 +550,7 @@ export default function Inventario({ soloLectura = false }) {
                 <th>Nombre</th>
                 <th className="num">Existencia</th>
                 {esVenta && <th className="num">Costo</th>}
-                {esVenta && <th className="num">Precio venta</th>}
+                <th className="num">Precio de venta</th>
                 {esVenta && <th className="num">Mínimo</th>}
                 <th>Estado</th>
                 {!soloLectura && <th aria-label="Acciones"></th>}
@@ -562,7 +562,7 @@ export default function Inventario({ soloLectura = false }) {
                   <td>{p.nombre}</td>
                   <td className="num">{p.cantidad}</td>
                   {esVenta && <td className="num">{dinero(p.costoUnitario)}</td>}
-                  {esVenta && <td className="num">{dinero(p.precioVenta)}</td>}
+                  <td className="num">{p.precioVenta > 0 ? dinero(p.precioVenta) : "Sin precio"}</td>
                   {esVenta && <td className="num">{p.stockMinimo}</td>}
                   <td>
                     <span className={`badge ${p.estadoStock === "OK" ? "ok" : p.estadoStock.toLowerCase()}`}>
@@ -670,19 +670,20 @@ export default function Inventario({ soloLectura = false }) {
                     defaultValue={productoEnEdicion === "nuevo" ? "" : productoEnEdicion.costoUnitario}
                   />
                 </label>
-                <label className="campo">
-                  <span>Precio de venta *</span>
-                  <input
-                    name="precioVenta"
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    required
-                    defaultValue={productoEnEdicion === "nuevo" ? "" : productoEnEdicion.precioVenta}
-                  />
-                </label>
+
               </div>
             )}
+            <label className="campo">
+              <span>Precio de venta (opcional)</span>
+              <input
+                name="precioVenta"
+                type="number"
+                step="0.01"
+                min={0}
+                defaultValue={productoEnEdicion === "nuevo" ? "" : productoEnEdicion.precioVenta || ""}
+              />
+              <small className="apagado">Déjalo vacío si el artículo es de control y no se vende.</small>
+            </label>
             <div className="acciones-formulario">
               <button type="button" className="btn fantasma" onClick={() => setProductoEnEdicion(null)}>
                 Cancelar
@@ -696,9 +697,9 @@ export default function Inventario({ soloLectura = false }) {
       )}
 
       {productoAEliminar && (
-        <Modal titulo={esVenta ? "Desactivar producto" : "Eliminar producto"} onCerrar={() => setProductoAEliminar(null)}>
+        <Modal titulo={seDesactivaProducto ? "Desactivar producto" : "Eliminar producto"} onCerrar={() => setProductoAEliminar(null)}>
           <form className="formulario" onSubmit={eliminaProducto}>
-            {esVenta ? (
+            {seDesactivaProducto ? (
               <p>
                 El producto <strong>{productoAEliminar.nombre}</strong> no se elimina: quedará
                 desactivado (status 0) y podrás reactivarlo desde «Ver inactivos».
@@ -714,7 +715,7 @@ export default function Inventario({ soloLectura = false }) {
                 Cancelar
               </button>
               <button type="submit" className="btn peligro">
-                {esVenta ? "Desactivar" : "Eliminar"}
+                {seDesactivaProducto ? "Desactivar" : "Eliminar"}
               </button>
             </div>
           </form>

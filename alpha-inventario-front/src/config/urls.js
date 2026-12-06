@@ -16,3 +16,7 @@ export const FRONT_COMPLEMENTARIOS = quitarBarraFinal(
 export function urlServicios(path = "/", next) {
   return FRONT_SERVICIOS + path + (next ? "?next=" + encodeURIComponent(next) : "");
 }
+
+export function urlComplementarios(path) {
+  return FRONT_COMPLEMENTARIOS + path;
+}

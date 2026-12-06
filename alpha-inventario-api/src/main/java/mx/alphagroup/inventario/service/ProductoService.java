@@ -59,7 +59,7 @@ public class ProductoService {
         }
         Categoria categoria = buscarCategoria(r.categoriaId());
         Producto p = productoRepository.save(new Producto(nombre, categoria, r.cantidad(),
-                r.costoUnitario(), precioVenta(categoria, r.precioVenta()), r.stockMinimo()));
+                r.costoUnitario(), precioVenta(r.precioVenta()), r.stockMinimo()));
         if (r.cantidad() > 0) {
             movimientoRepository.save(new MovimientoInventario(p, TipoMovimiento.ENTRADA, r.cantidad(),
                     p.getCantidad(), "Alta inicial del producto", actor == null ? null : actor.getId(), actor == null ? null : actor.getCorreo()));
@@ -78,26 +78,26 @@ public class ProductoService {
         p.setNombre(nombre);
         p.setCategoria(buscarCategoria(r.categoriaId()));
         p.setCostoUnitario(r.costoUnitario());
-        p.setPrecioVenta(precioVenta(p.getCategoria(), r.precioVenta()));
+        p.setPrecioVenta(precioVenta(r.precioVenta()));
         p.setStockMinimo(r.stockMinimo());
         return ProductoResponse.from(p);
     }
 
-    private BigDecimal precioVenta(Categoria categoria, BigDecimal precio) {
-        return precio == null || (categoria != null && !categoria.isEsDeVenta()) ? BigDecimal.ZERO : precio;
+    private BigDecimal precioVenta(BigDecimal precio) {
+        return precio == null ? BigDecimal.ZERO : precio;
     }
 
     /** Motivos válidos al eliminar un producto. */
     public static final String MOTIVO_DANADO = "DANADO";
     public static final String MOTIVO_EXTRAVIADO = "EXTRAVIADO";
 
-    /** Indicación del asesor: solo los productos de venta se desactivan (status 1 → 0); los de
-     *  categorías de control (Gym, Padel, Barre, Indor…) se eliminan físicamente. */
+    /** Los artículos con precio y los de categorías de venta se desactivan. */
     @Transactional
     public void darDeBaja(Long id, String motivo) {
         Producto p = productoRepository.findById(id)
                 .orElseThrow(() -> new NegocioException(HttpStatus.NOT_FOUND, "El producto " + id + " no existe."));
-        boolean esDeVenta = p.getCategoria() == null || p.getCategoria().isEsDeVenta();
+        boolean esDeVenta = p.getPrecioVenta().signum() > 0
+                || p.getCategoria() == null || p.getCategoria().isEsDeVenta();
         if (!esDeVenta) {
             eliminarFisicamente(p);
             return;

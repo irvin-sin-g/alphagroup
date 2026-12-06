@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { urlServicios } from "./config/urls.js";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import Layout from "./components/Layout.jsx";
+import ClienteLayout from "./components/ClienteLayout.jsx";
 import Inventario from "./pages/Inventario.jsx";
 import Reportes from "./pages/Reportes.jsx";
 import Guarderia from "./pages/Guarderia.jsx";
@@ -34,8 +35,10 @@ export default function App() {
       <Route path="reportes/inventario" element={<Protegida roles={["GERENTE"]}><Reportes /></Protegida>} />
       <Route path="guarderia" element={<Protegida roles={["GERENTE", "RECEPCIONISTA"]}><Guarderia /></Protegida>} />
       <Route path="citas" element={<Protegida roles={["GERENTE", "RECEPCIONISTA"]}><Citas /></Protegida>} />
-      <Route path="agendar" element={<Protegida roles={["USUARIO"]}><AgendarCita /></Protegida>} />
-      <Route path="mi-cuenta/citas" element={<Protegida roles={["USUARIO"]}><AgendarCita /></Protegida>} />
+    </Route>
+    <Route element={<Protegida roles={["USUARIO"]}><ClienteLayout /></Protegida>}>
+      <Route path="agendar" element={<AgendarCita />} />
+      <Route path="mi-cuenta/citas" element={<AgendarCita />} />
     </Route>
     <Route path="*" element={<Servicios />} />
   </Routes></AuthProvider>;

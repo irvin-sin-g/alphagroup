@@ -57,33 +57,6 @@ h2 { font-size: 1.2rem; margin: 0 0 12px; text-transform: uppercase; }
 button, input, select, textarea { font-family: inherit; }
 .apagado { color: var(--color-texto-apagado); }
 
-/* Navegación lateral y panel de inicio */
-.app-shell { min-height: 100vh; display: flex; }
-.sidebar { width: 258px; flex: 0 0 258px; min-height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 16px; color: #fff; background: var(--color-primario); border-right: 1px solid #292929; }
-.sidebar-marca { display: flex; align-items: center; gap: 12px; padding: 0 10px 24px; border-bottom: 1px solid rgb(255 255 255 / 16%); }
-.sidebar-marca .logo { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: var(--alpha-dorado); color: #111; font-family: var(--fuente-titulo); font-size: 1.25rem; }
-.sidebar-marca strong, .sidebar-marca small, .sidebar-perfil strong, .sidebar-perfil small { display: block; }
-.sidebar-marca small, .sidebar-perfil small { margin-top: 4px; color: #bbb; font-size: .82rem; }
-.sidebar-seccion { padding: 24px 12px 10px; color: #aaa; font-size: .72rem; letter-spacing: .1em; }
-.sidebar-nav { display: grid; gap: 5px; }
-.sidebar-link { min-height: 42px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 0; border-radius: 8px; color: #eee; background: transparent; text-decoration: none; font: inherit; text-align: left; cursor: pointer; }
-.sidebar-link:hover, .sidebar-link.activa { color: #fff; background: rgb(201 160 74 / 24%); }
-.sidebar-link.activa { box-shadow: inset 3px 0 var(--alpha-dorado); }
-.sidebar-servicios { font-weight: 700; }
-.sidebar-pie { margin-top: auto; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 16%); }
-.sidebar-perfil { display: flex; gap: 10px; align-items: center; padding: 8px 10px 12px; }
-.sidebar-salir { width: 100%; }
-.contenido { width: 100%; min-width: 0; padding: 30px clamp(18px, 4vw, 52px); }
-.panel-bienvenida { margin: 8px 0 28px; }
-.panel-bienvenida > span { font-size: .8rem; letter-spacing: .08em; }
-.panel-bienvenida h1 { margin-top: 10px; }
-.panel-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
-.panel-tarjeta { min-height: 190px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px; border: 1px solid var(--color-borde); border-radius: var(--radio); background: var(--color-tarjeta); box-shadow: var(--sombra); color: var(--color-texto); text-decoration: none; }
-.panel-tarjeta:hover { border-color: var(--alpha-dorado); transform: translateY(-2px); }
-.panel-icono { color: var(--alpha-dorado-premium); }
-.panel-abrir { margin-top: auto; font-weight: 600; }
-@media (max-width: 720px) { .app-shell { display: block; } .sidebar { width: 100%; min-height: unset; padding: 12px; border-right: 0; border-bottom: 3px solid var(--alpha-dorado); } .sidebar-marca { padding-bottom: 12px; } .sidebar-seccion { display: none; } .sidebar-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-top: 8px; } .sidebar-salir { width: auto; } .sidebar-nav { display: flex; overflow-x: auto; padding-top: 10px; } .sidebar-link { white-space: nowrap; } .contenido { padding: 22px 16px; } }
-
 /* ---------- Botones ---------- */
 .btn {
   border: 1px solid var(--color-borde);

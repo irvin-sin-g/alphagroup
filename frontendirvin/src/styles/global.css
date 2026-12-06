@@ -228,6 +228,17 @@ h3 {
     display: none;
 }
 
+.menu-button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
 /* =========================================================
    SIDEBAR
 ========================================================= */
