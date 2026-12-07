@@ -8,8 +8,8 @@ Sistema web de gestión para Alpha Group. Reúne clientes y membresías, reserva
 | --- | --- | --- |
 | [frontendirvin](frontendirvin/) | React, Vite | Panel principal, inicio de sesión, registro, portal de cliente y operación de Servicios |
 | [backendirvin](backendirvin/) | Java 21, Spring Boot | Usuarios, sesiones, clientes, membresías, reservas, Caja y reportes |
-| [alpha-inventario-front](alpha-inventario-front/) | React, Vite | Inventario, guardería, citas y reportes complementarios |
-| [alpha-inventario-api](alpha-inventario-api/) | Java 17, Spring Boot | API de los módulos complementarios |
+| [frontalberto](frontalberto/) | React, Vite | Inventario, guardería, citas y reportes complementarios |
+| [backalberto](backalberto/) | Java 17, Spring Boot | API de los módulos complementarios |
 
 ## Arquitectura
 
@@ -45,9 +45,9 @@ Necesitas Git, MySQL, Node.js **22.12+** y npm. Para los backends puedes usar JD
 | Terminal | Comando desde el directorio indicado | Puerto |
 | --- | --- | --- |
 | `backendirvin` | `mvn spring-boot:run` | 8080 |
-| `alpha-inventario-api` | `mvn spring-boot:run` | 8081 |
+| `backalberto` | `mvn spring-boot:run` | 8081 |
 | `frontendirvin` | `npm ci` y `npm run dev` | 5173 |
-| `alpha-inventario-front` | `npm ci` y `npm run dev` | 5174 |
+| `frontalberto` | `npm ci` y `npm run dev` | 5174 |
 
 Vite configura los proxys locales de ambas APIs. Si necesitas puertos o destinos distintos, usa `DEV_UPSTREAM_SERVICIOS` y `DEV_UPSTREAM_COMPLEMENTARIOS` en archivos locales de Vite. Para el acceso cruzado, revisa además `VITE_FRONT_SERVICIOS` y `VITE_FRONT_COMPLEMENTARIOS`.
 
@@ -55,7 +55,7 @@ Vite configura los proxys locales de ambas APIs. Si necesitas puertos o destinos
 
 - Frontends. Ejecuta `npm run build` en cada proyecto. El frontend principal también ofrece `npm run lint`.
 - Backend principal. Desde `backendirvin`, ejecuta `mvn -Dtest=ClienteServiceImplTest,VentaServiceImplTest test`.
-- Backend complementario. Desde `alpha-inventario-api`, ejecuta `mvn -Dtest=ProductoServiceTest test`.
+- Backend complementario. Desde `backalberto`, ejecuta `mvn -Dtest=ProductoServiceTest test`.
 - Navegación compartida. Tras modificar los menús, layouts o sus estilos en Irvin, ejecuta `node scripts/sync-navigation.mjs` desde la raíz. Usa `node scripts/sync-navigation.mjs --check` para comprobar los archivos generados. Instala primero las dependencias del frontend principal.
 - Despliegue y migraciones. Consulta la [guía de Coolify](DEPLOY_COOLIFY.md) antes de actualizar una base existente. La migración de Caja conserva las referencias históricas y no arrastra existencias del catálogo anterior.
 

@@ -1,5 +1,7 @@
 # Despliegue de Alpha Group en Coolify
 
+Las rutas de esta guía corresponden a `main`. Si se cambia una aplicación desde una rama anterior, hay que comprobar que su directorio base coincida con el árbol de esa rama. Renombrar carpetas en GitHub no cambia los recursos que ya están desplegados.
+
 ## Integración de clientes, inventario y Caja
 
 El panel, el inicio de sesión y el registro se sirven desde Irvin. Los módulos de Complementarios mantienen sus rutas y redirigen a la entrada central cuando hace falta iniciar sesión. La vuelta a un módulo se limita a las rutas de Complementarios configuradas.
@@ -37,7 +39,7 @@ alphagroup/
     .env.example
     .env.production
     src/
-  alpha-inventario-front/
+  frontalberto/
     Dockerfile
     nginx.conf
     .dockerignore
@@ -53,7 +55,7 @@ Crear dos aplicaciones **desde Git** en el mismo servidor y destino Docker que l
 | Campo | Frontend Irvin | Frontend Alberto |
 | --- | --- | --- |
 | Build Pack | Dockerfile | Dockerfile |
-| Base Directory | `/frontendirvin` | `/alpha-inventario-front` |
+| Base Directory | `/frontendirvin` | `/frontalberto` |
 | Dockerfile Location | `/Dockerfile`, relativo al Base Directory | `/Dockerfile`, relativo al Base Directory |
 | Ports Exposes | `80` | `80` |
 | Ports Mappings | Vacío | Vacío |
@@ -83,7 +85,7 @@ El Nginx oficial sustituye las variables `UPSTREAM_*` al arrancar. El gateway us
 
 ## Requisitos de los backends
 
-Los proyectos Spring están en `backendirvin/` y `alpha-inventario-api/`. Los ajustes de CSRF y cookies están en el `SecurityConfig.java` de cada proyecto y en `application.properties` de Irvin. Configurar `SESSION_COOKIE_SECURE=true` para ambos backends en producción.
+Los proyectos Spring están en `backendirvin/` y `backalberto/`. Los ajustes de CSRF y cookies están en el `SecurityConfig.java` de cada proyecto y en `application.properties` de Irvin. Configurar `SESSION_COOKIE_SECURE=true` para ambos backends en producción.
 
 ### Irvin
 

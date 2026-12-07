@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const irvin = new URL("../frontendirvin/", import.meta.url);
-const alberto = new URL("../alpha-inventario-front/", import.meta.url);
+const alberto = new URL("../frontalberto/", import.meta.url);
 const require = createRequire(new URL("package.json", irvin));
 const postcss = require("postcss");
 const read = (base, path) => readFileSync(new URL(path, base), "utf8").replace(/\r\n/g, "\n");
