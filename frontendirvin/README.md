@@ -1,16 +1,14 @@
-# React + Vite
+# Frontend principal de Alpha Group
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React y Vite. Aloja el panel central, el inicio de sesión, el registro y el portal de cliente. Incluye clientes, membresías, reservas, Caja y reportes. Consulta el [README general](../README.md) para preparar MySQL, los backends y los proxys locales.
 
-Currently, two official plugins are available:
+## Comandos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+npm run build
+npm run lint
+```
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+El servidor de desarrollo escucha en el puerto 5173. Vite reenvía `/servicios-api` al backend principal y `/api` al complementario. El menú y la cabecera de cliente que se definen aquí también se usan en Complementarios. Tras cambiarlos, regenera sus archivos desde la raíz con `node scripts/sync-navigation.mjs`. Consulta la [guía de despliegue](../DEPLOY_COOLIFY.md) para configurar el gateway Nginx.

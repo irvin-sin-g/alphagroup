@@ -8,15 +8,11 @@ El alta de Clientes ahora requiere correo y contraseña inicial. El backend guar
 
 Caja consulta los artículos activos que tienen precio de venta positivo en `inventario_productos`. El inventario registra el movimiento `SALIDA_VENTA` y la existencia se descuenta en la misma transacción que guarda la venta. El detalle conserva el nombre y precio al vender. Los tickets históricos siguen referenciando `productos`.
 
-### Auditoría y orden de despliegue
+### Actualización de una base existente
 
-La revisión de solo lectura del 6 de diciembre de 2026 encontró un cliente activo sin cuenta, un producto activo en el catálogo anterior, un detalle histórico y cero productos activos con precio de venta en el inventario actual. La revisión no encontró grupos de correos duplicados entre clientes activos, existencias negativas ni citas asignadas a usuarios inexistentes. Se confirmaron las claves foráneas de usuario a cliente, inventario a categoría, movimiento a inventario y detalle a venta. La identidad de las citas todavía se valida en la aplicación. La ausencia de huérfanos en la auditoría no equivale a una clave foránea.
-
-1. Respaldar el esquema compartido e identificar en Inventario el artículo del catálogo anterior. Registrar el artículo, su precio y la existencia física antes de activar la Caja nueva. El catálogo anterior no registra existencias y no se copia de forma automática.
-2. Ejecutar una sola vez [integracion-inventario.sql](backendirvin/db/integracion-inventario.sql) en el esquema MySQL compartido antes de desplegar el backend Irvin. La migración conserva los detalles antiguos, admite la referencia nueva a inventario y exige una única referencia de producto por detalle.
-3. Desplegar ambos backends y después ambos frontends. Verificar alta de cliente, Fisioterapia o Maderoterapia con ese cliente, disponibilidad para Caja, una venta con salida de inventario y la lectura de tickets antiguos.
-
-La migración se ensayó en MySQL aislado usando la estructura de producción y datos ficticios. Se comprobó que se conserva el ticket anterior, que el catálogo excluye artículos sin precio y que el stock, el movimiento y la venta se revierten juntos. La migración y el cambio de catálogo siguen pendientes de aplicar en producción.
+1. Respalda el esquema compartido. Registra en Inventario los artículos vendibles con su precio y existencia comprobada. El catálogo anterior no guarda existencias y no se copia automáticamente.
+2. En una base anterior a la integración, aplica una sola vez [integracion-inventario.sql](backendirvin/db/integracion-inventario.sql) antes de desplegar el backend principal. Verifica previamente si la columna y las restricciones ya están instaladas. La migración conserva el detalle histórico y agrega la referencia al inventario.
+3. Valida cliente, citas, una salida de inventario por venta y lectura de tickets históricos en una copia con datos ficticios.
 
 ## Arquitectura
 
@@ -29,7 +25,7 @@ Coolify termina TLS y entrega el tráfico de un único origen HTTPS al Nginx del
 | `/servicios-api/*` | Backend Irvin en 8080, reescrito a `/api/*` |
 | `/api/*` | Backend Alberto en 8081, con la ruta intacta |
 
-Ambos frontends consultan la sesión, inician sesión, registran usuarios según sus formularios existentes y cierran sesión mediante `/servicios-api/auth/*`. Alberto reenvía al backend de Irvin la cookie de sesión que recibió del navegador y consulta `/api/auth/me` del lado servidor. Los roles del frontend Alberto se adaptan como ya hacía su código, de `ADMIN`, `RECEPCIONISTA` y `CLIENTE` a `GERENTE`, `RECEPCIONISTA` y `USUARIO`, respectivamente.
+El inicio de sesión y el registro se muestran en el frontend principal. Ambos frontends consultan y cierran la sesión mediante `/servicios-api/auth/*`. Alberto reenvía al backend de Irvin la cookie de sesión que recibió del navegador y consulta `/api/auth/me` del lado servidor. Los roles del frontend Alberto se adaptan como ya hacía su código, de `ADMIN`, `RECEPCIONISTA` y `CLIENTE` a `GERENTE`, `RECEPCIONISTA` y `USUARIO`, respectivamente.
 
 ```text
 alphagroup/
@@ -111,7 +107,7 @@ En desarrollo HTTP con ambos proyectos en `localhost`, los puertos 5173 y 5174 p
 2. Preparar y desplegar las configuraciones Spring coordinadas, primero Irvin y después Alberto. Si un frontend antiguo depende de la cookie previa de Alberto, coordinar el cambio de ese par en la misma ventana.
 3. Desplegar el frontend de Alberto sin dominio público y verificar por la red interna que `/healthz` devuelve 204 y que `/complementarios/panel` devuelve el HTML correcto.
 4. Desplegar el frontend de Irvin con las variables Runtime apuntando a los tres destinos. Confirmar que Coolify publica HTTPS para ese contenedor y que `/healthz` responde.
-5. En un navegador limpio, abrir una ruta protegida directa en cada frontend. Verificar la redirección a su formulario y el retorno a la ruta solicitada después de iniciar sesión. En la pestaña de red, confirmar que login y `me` se dirigen a `/servicios-api/auth/` y que no hay `/api/api`.
+5. En un navegador limpio, abrir una ruta protegida directa en cada frontend. Verificar la redirección al formulario central y el retorno a la ruta solicitada después de iniciar sesión. En la pestaña de red, confirmar que login y `me` se dirigen a `/servicios-api/auth/` y que no hay `/api/api`.
 6. Con sesión iniciada, navegar entre los dos frontends usando los enlaces existentes y recargar una ruta protegida de cada uno. Comprobar roles con cuentas de prueba autorizadas, incluidas `ADMIN`, `RECEPCIONISTA` y `CLIENTE`. Verificar el retorno de complementarios al sitio de servicios y el enlace **Mis citas** del portal del cliente.
 7. En un entorno de pruebas con datos autorizados, verificar una primera escritura en cada backend, una foto de cliente o instructor, una credencial, un ticket y un reporte. Inspeccionar la cookie de sesión y las dos cookies CSRF por nombre, dominio, path y atributos, sin copiar sus valores. Cerrar sesión desde cada frontend y comprobar que una nueva carga de una ruta protegida del otro exige autenticación.
 8. Tras validar, decidir si los dominios públicos temporales de los backends deben seguir expuestos. El gateway usa acceso interno. Confirmar antes las integraciones externas que aún dependan de esos dominios.

@@ -1,54 +1,12 @@
-# Alpha Group - backend complementario
+# API complementaria de Alpha Group
 
-API REST de inventario, citas y guardería (Spring Boot 3, Java 17, MySQL). La identidad y las sesiones pertenecen al backend principal de Irvin.
+Spring Boot, Java 17 y MySQL. Administra inventario, guardería, fisioterapia, maderoterapia y reportes de inventario. Escucha en el puerto 8081 por defecto.
 
-## Desarrollo local
-
-1. Inicia MySQL local y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` en tu entorno. Para una instalación local normalmente `DB_HOST=localhost`, `DB_PORT=3306` y `DB_NAME=alphagroup_complementarios`; las credenciales dependen de tu MySQL.
-2. Inicia el backend de Irvin en `http://localhost:8080`.
-3. Desde este directorio ejecuta `mvn spring-boot:run`; este backend escucha en `http://localhost:8081`.
-4. Inicia `alpha-inventario-front` con `npm run dev` en `http://localhost:5174`.
-
-En desarrollo, Vite proxya `/servicios-api` al backend principal y `/api` al complementario.
-
-## Coolify
-
-Los dos backends se conectan a la misma base MySQL privada de Coolify. Configura en ambos recursos `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` usando los datos internos de MySQL. Para este backend, `DB_HOST` es el host interno, `DB_PORT` el puerto, y `DB_NAME` el nombre de la base (por ejemplo `default`). El `Dockerfile` está en la raíz de esta carpeta.
-
-```text
-DB_HOST=<host-interno-mysql>
-DB_PORT=3306
-DB_NAME=default
-DB_USERNAME=<usuario>
-DB_PASSWORD=<contraseña>
+```sh
+mvn spring-boot:run
+mvn -Dtest=ProductoServiceTest test
 ```
 
-En el backend complementario configura además:
+Usa el mismo **esquema MySQL** que Irvin. Configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` y `DB_PASSWORD` según el [README general](../README.md). Arranca primero el backend principal. `AUTH_API_URL` apunta a su base `/api`; este servicio le agrega `/auth/me` y reenvía la cookie de sesión. `ALPHA_SEED_ENABLED` permite habilitar el catálogo de prueba en un entorno aislado. Su valor por defecto es `false`.
 
-```text
-AUTH_API_URL=https://<dominio-api-irvin>/api
-ALPHA_CORS_ALLOWED_ORIGINS=https://<dominio-front-complementario>
-SESSION_COOKIE_DOMAIN=.<dominio-raiz>
-SESSION_COOKIE_SECURE=true
-ALPHA_SEED_ENABLED=false
-```
-
-En el backend de Irvin configura:
-
-```text
-APP_CORS_ALLOWED_ORIGINS=https://<dominio-front-irvin>,https://<dominio-front-complementario>
-SESSION_COOKIE_DOMAIN=.<dominio-raiz>
-SESSION_COOKIE_SECURE=true
-```
-
-Los frontends, APIs y la cookie de sesión deben compartir el mismo dominio raíz para que el navegador envíe la sesión a ambos APIs. Las variables `VITE_API_SERVICIOS`, `VITE_API_COMPLEMENTARIOS`, `VITE_FRONT_SERVICIOS` y `VITE_FRONT_COMPLEMENTARIOS` se configuran en el recurso Coolify del frontend antes de compilar.
-
-## Propiedad de tablas e identidad
-
-- Irvin es el único backend que crea y administra `usuarios`, contraseñas, roles y sesiones.
-- El complementario consulta `GET /api/auth/me` del backend principal para validar la sesión. No tiene tabla, repositorio, registro ni contraseñas locales de usuarios.
-- `ADMIN`, `RECEPCIONISTA` y `CLIENTE` de Irvin se traducen a los permisos de módulos `GERENTE`, `RECEPCIONISTA` y `USUARIO` del complementario.
-- El catálogo principal conserva `productos`; el inventario complementario usa `inventario_productos`. Las tablas restantes de los módulos también tienen nombres separados.
-- Las citas y movimientos guardan el identificador y correo de la identidad central como datos de referencia/auditoría, no como una entidad local de autenticación.
-
-Si se despliega sobre una base que ya contiene datos complementarios, haz un respaldo y migra el catálogo de `productos` y las referencias de usuario antes de cambiar el esquema. Hibernate crea la tabla nueva `inventario_productos`, pero no copia automáticamente los datos de la antigua.
+El inventario conserva el precio de venta opcional por producto. Los artículos activos con precio positivo aparecen en Caja. La cookie CSRF `ALBERTO-XSRF-TOKEN` protege las escrituras de este backend. En una instalación local, la interfaz OpenAPI está en `/swagger-ui.html`. Consulta la [guía de despliegue](../DEPLOY_COOLIFY.md) para la configuración de red y cookies.
