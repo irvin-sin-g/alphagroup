@@ -14,6 +14,7 @@ import {
 import {
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 
@@ -145,10 +146,9 @@ function ReservarClase() {
         setPlanes,
     ] = useState([]);
 
-    const [
-        mostrarPlanes,
-        setMostrarPlanes,
-    ] = useState(false);
+    const [guardandoPlan, setGuardandoPlan] = useState(false);
+    const [catalogoCargando, setCatalogoCargando] = useState(true);
+    const consultaPlanesCliente = useRef(0);
 
     const [
         planId,
@@ -245,33 +245,19 @@ function ReservarClase() {
        CARGA DE PLANES CONFIGURADOS
     ===================================================== */
 
-    const cargarPlanes =
-        async () => {
-
-            try {
-
-                const datos =
-                    await obtenerPlanesReserva(
-                        tipo
-                    );
-
-                setPlanes(
-                    datos
-                );
-
-            } catch (err) {
-
-                console.error(
-                    "Error cargando planes:",
-                    err
-                );
-
-                setError(
-                    err.response?.data?.mensaje
-                    || "No se pudieron cargar los planes."
-                );
+    useEffect(() => {
+        let vigente = true;
+        setPlanes([]);
+        setCatalogoCargando(true);
+        obtenerPlanesReserva(tipo).then(datos => {
+            if (vigente) setPlanes(datos);
+        }).catch(err => {
+            if (vigente) {
+                setError(err.response?.data?.mensaje || "No se pudieron cargar los planes.");
             }
-        };
+        }).finally(() => { if (vigente) setCatalogoCargando(false); });
+        return () => { vigente = false; };
+    }, [tipo]);
 
     /* =====================================================
        PLANES DEL CLIENTE
@@ -279,6 +265,7 @@ function ReservarClase() {
 
     const cargarPlanCliente =
         async () => {
+            const consulta = ++consultaPlanesCliente.current;
 
             if (!cliente) {
 
@@ -294,6 +281,7 @@ function ReservarClase() {
                         cliente.id
                     );
 
+                if (consulta !== consultaPlanesCliente.current) return;
                 setPlanesCliente(
                     datos.filter(
                         plan =>
@@ -304,6 +292,7 @@ function ReservarClase() {
 
             } catch (err) {
 
+                if (consulta !== consultaPlanesCliente.current) return;
                 console.error(
                     "Error consultando plan:",
                     err
@@ -323,10 +312,8 @@ function ReservarClase() {
     useEffect(() => {
 
         cargarSesiones();
-        cargarPlanes();
 
         setSesionId(null);
-        setMostrarPlanes(false);
         setPlanId(null);
 
     }, [
@@ -335,10 +322,10 @@ function ReservarClase() {
 
     useEffect(() => {
 
+        setPlanesCliente([]);
         cargarPlanCliente();
 
         setSesionId(null);
-        setMostrarPlanes(false);
         setPlanId(null);
 
     }, [
@@ -366,11 +353,8 @@ function ReservarClase() {
     const planPendiente =
         useMemo(() => {
 
-            return planesCliente.find(
-                plan =>
-                    plan.estado
-                    === "PENDIENTE"
-            );
+            return planesCliente.filter(plan => plan.estado === "PENDIENTE")
+                .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio))[0];
 
         }, [
             planesCliente,
@@ -566,6 +550,8 @@ function ReservarClase() {
     const asignarPlan =
         async () => {
 
+            if (guardandoPlan) return;
+
             if (!cliente) {
 
                 setError(
@@ -584,6 +570,7 @@ function ReservarClase() {
                 return;
             }
 
+            setGuardandoPlan(true);
             try {
 
                 const planAsignado = await comprarPlanReserva(
@@ -595,7 +582,6 @@ function ReservarClase() {
 
                 setPlanId(null);
 
-                setMostrarPlanes(false);
 
                 setMensaje(
                     planAsignado.estado === "PENDIENTE"
@@ -611,6 +597,8 @@ function ReservarClase() {
                     err.response?.data?.mensaje
                     || "No se pudo asignar el plan."
                 );
+            } finally {
+                setGuardandoPlan(false);
             }
         };
 
@@ -1124,44 +1112,14 @@ function ReservarClase() {
 
                                     </strong>
 
-                                    {planPendiente && (
-
-                                        <small>
-
-                                            Próximo plan:{" "}
-
-                                            {
-                                                planPendiente
-                                                    .nombrePlan
-                                            }
-
-                                            {" · inicia "}
-
-                                            {
-                                                planPendiente
-                                                    .fechaInicio
-                                            }
-
-                                        </small>
-                                    )}
 
                                 </>
                             )}
 
+                            {planPendiente && (
+                                <small>Próximo plan: {planPendiente.nombrePlan} · inicia el {planPendiente.fechaInicio}</small>
+                            )}
                         </div>
-
-                        <button
-                            type="button"
-                            className="btn-primary"
-                            onClick={() =>
-                                setMostrarPlanes(
-                                    true
-                                )
-                            }
-                        >
-                            {planVigente || planPendiente ? "Asignar plan adicional" : "Asignar plan"}
-                        </button>
-
                     </div>
                 )}
 
@@ -1171,9 +1129,7 @@ function ReservarClase() {
                 PLANES
             ================================================== */}
 
-            {mostrarPlanes
-                && cliente
-                && (
+            {cliente && (
 
                 <section className="card">
 
@@ -1182,7 +1138,7 @@ function ReservarClase() {
                         <div>
 
                             <h2>
-                                Asignar plan
+                                {planVigente || planPendiente ? "Asignar plan adicional" : "Asignar plan"}
                             </h2>
 
                             <p>
@@ -1195,6 +1151,8 @@ function ReservarClase() {
 
                     </div>
 
+                    {catalogoCargando && <p>Cargando planes...</p>}
+                    {!catalogoCargando && planes.length === 0 && <p>No hay planes de este servicio para seleccionar.</p>}
                     <div className="reservation-plan-grid">
 
                         {planes.map(
@@ -1281,29 +1239,25 @@ function ReservarClase() {
                             className="btn-secondary"
                             onClick={() => {
 
-                                setMostrarPlanes(
-                                    false
-                                );
-
                                 setPlanId(
                                     null
                                 );
                             }}
                         >
-                            Cancelar
+                            Quitar selección
                         </button>
 
                         <button
                             type="button"
                             className="btn-primary"
                             disabled={
-                                !planId
+                                !planId || guardandoPlan
                             }
                             onClick={
                                 asignarPlan
                             }
                         >
-                            Asignar plan
+                            {guardandoPlan ? "Guardando..." : "Asignar plan"}
                         </button>
 
                     </div>

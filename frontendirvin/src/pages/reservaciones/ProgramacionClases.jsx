@@ -337,76 +337,36 @@ function ProgramacionClases() {
        CAMBIO CLIENTE
     ===================================================== */
 
+    const clienteGrupoId = clienteGrupo?.id;
+    const grupoSeleccionadoId = sesionSeleccionada?.grupoId;
+    const tipoGrupoSeleccionado = sesionSeleccionada?.tipoServicio;
+
     useEffect(() => {
+        let vigente = true;
+        setElegibilidad(null);
+        setMostrarPlanes(false);
+        setPlanId(null);
+        setPlanesDisponibles([]);
+        setConsultandoElegibilidad(false);
 
-        const consultar =
-            async () => {
+        if (!clienteGrupoId || !grupoSeleccionadoId) return;
 
-                setElegibilidad(null);
+        setConsultandoElegibilidad(true);
+        obtenerElegibilidadGrupo(grupoSeleccionadoId, clienteGrupoId)
+            .then(resultado => { if (vigente) setElegibilidad(resultado); })
+            .catch(err => {
+                if (vigente) setError(err.response?.data?.mensaje || "No se pudo consultar el plan del cliente.");
+            })
+            .finally(() => { if (vigente) setConsultandoElegibilidad(false); });
 
-                setMostrarPlanes(false);
+        obtenerPlanesReserva(tipoGrupoSeleccionado)
+            .then(planes => { if (vigente) setPlanesDisponibles(planes); })
+            .catch(err => {
+                if (vigente) setError(err.response?.data?.mensaje || "No se pudieron cargar los planes.");
+            });
 
-                setPlanId(null);
-
-                if (
-                    !clienteGrupo
-                    || !sesionSeleccionada
-                ) {
-
-                    return;
-                }
-
-                try {
-
-                    setConsultandoElegibilidad(
-                        true
-                    );
-
-                    const resultado =
-                        await obtenerElegibilidadGrupo(
-                            sesionSeleccionada
-                                .grupoId,
-                            clienteGrupo.id
-                        );
-
-                    setElegibilidad(
-                        resultado
-                    );
-
-                    if (!resultado.elegible) {
-
-                        const planes =
-                            await obtenerPlanesReserva(
-                                sesionSeleccionada
-                                    .tipoServicio
-                            );
-
-                        setPlanesDisponibles(
-                            planes
-                        );
-                    }
-
-                } catch (err) {
-
-                    setError(
-                        err.response?.data?.mensaje
-                        || "No se pudo consultar el plan del cliente."
-                    );
-
-                } finally {
-
-                    setConsultandoElegibilidad(
-                        false
-                    );
-                }
-            };
-
-        consultar();
-
-    }, [
-        clienteGrupo,
-        sesionSeleccionada,
-    ]);
+        return () => { vigente = false; };
+    }, [clienteGrupoId, grupoSeleccionadoId, tipoGrupoSeleccionado]);
 
     /* =====================================================
        SEMANAS
@@ -609,17 +569,21 @@ function ProgramacionClases() {
        ASIGNAR PLAN DESDE GRUPO
     ===================================================== */
 
+    const [guardandoPlan, setGuardandoPlan] = useState(false);
+
     const asignarPlan =
         async () => {
 
             if (
                 !clienteGrupo
                 || !planId
+                || guardandoPlan
             ) {
 
                 return;
             }
 
+            setGuardandoPlan(true);
             try {
 
                 const planAsignado = await comprarPlanReserva(
@@ -658,6 +622,8 @@ function ProgramacionClases() {
                     err.response?.data?.mensaje
                     || "No se pudo asignar el plan."
                 );
+            } finally {
+                setGuardandoPlan(false);
             }
         };
 
@@ -2090,13 +2056,13 @@ function ProgramacionClases() {
                                         type="button"
                                         className="btn-primary"
                                         disabled={
-                                            !planId
+                                            !planId || guardandoPlan
                                         }
                                         onClick={
                                             asignarPlan
                                         }
                                     >
-                                        Asignar plan
+                                        {guardandoPlan ? "Guardando..." : "Asignar plan"}
                                     </button>
 
                                 </div>
