@@ -1,5 +1,4 @@
 import {
-    CalendarDays,
     CreditCard,
     Dumbbell,
     Mail,
@@ -418,34 +417,6 @@ function PortalCliente() {
                 </section>
 
             </div>
-
-            <section className="card cliente-coming-card">
-
-                <CalendarDays
-                    size={24}
-                />
-
-                <div>
-
-                    <span className="page-eyebrow">
-                        PRÓXIMA ETAPA
-                    </span>
-
-                    <h2>
-                        Reservaciones en línea
-                    </h2>
-
-                    <p>
-                        Aquí agregaremos la reserva
-                        de Indoor Cycling, Barre y
-                        Pádel utilizando únicamente
-                        la identidad del cliente
-                        autenticado.
-                    </p>
-
-                </div>
-
-            </section>
 
         </div>
     );

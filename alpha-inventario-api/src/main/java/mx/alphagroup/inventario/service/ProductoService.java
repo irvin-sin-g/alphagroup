@@ -52,6 +52,7 @@ public class ProductoService {
     /** RF-02: alta de producto. Si trae existencias, deja constancia con un movimiento de ENTRADA. */
     @Transactional
     public ProductoResponse crear(ProductoCreateRequest r, CentralUserPrincipal actor) {
+        validarStockMinimo(r.precioVenta(), r.stockMinimo());
         String nombre = r.nombre().trim();
         if (productoRepository.existsByNombreIgnoreCase(nombre)) {
             throw new NegocioException(HttpStatus.CONFLICT,
@@ -71,6 +72,7 @@ public class ProductoService {
     @Transactional
     public ProductoResponse actualizar(Long id, ProductoUpdateRequest r) {
         Producto p = buscarActivo(id);
+        validarStockMinimo(r.precioVenta(), r.stockMinimo());
         String nombre = r.nombre().trim();
         if (productoRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
             throw new NegocioException(HttpStatus.CONFLICT, "Ya existe otro producto llamado '" + nombre + "'.");
@@ -81,6 +83,13 @@ public class ProductoService {
         p.setPrecioVenta(precioVenta(r.precioVenta()));
         p.setStockMinimo(r.stockMinimo());
         return ProductoResponse.from(p);
+    }
+
+    private void validarStockMinimo(BigDecimal precio, Integer stockMinimo) {
+        if (precio != null && precio.signum() > 0 && (stockMinimo == null || stockMinimo < 1)) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST,
+                    "Indica un stock mínimo de al menos 1 para los productos con precio.");
+        }
     }
 
     private BigDecimal precioVenta(BigDecimal precio) {

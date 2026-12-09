@@ -70,8 +70,7 @@ public class ReservaClaseServiceImpl
 
         Cliente cliente =
                 clienteRepository
-                        .findByIdAndActivoTrue(
-                                clienteId)
+                        .findActivoParaActualizar(clienteId)
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         "Cliente no encontrado"));
@@ -282,12 +281,8 @@ public class ReservaClaseServiceImpl
                     "La clase está cancelada");
         }
 
-        if (sesion.getFecha()
-                .isBefore(
-                    LocalDate.now())) {
-
-            throw new RuntimeException(
-                    "La clase ya ocurrió");
+        if (!sesion.iniciaDespuesDe(LocalDateTime.now())) {
+            throw new RuntimeException("La clase ya inició.");
         }
 
         if (reservaRepository
@@ -455,6 +450,8 @@ public class ReservaClaseServiceImpl
                     "La fecha inicial no puede ser posterior a la final");
         }
 
+        LocalDateTime ahora = LocalDateTime.now();
+
         return sesionRepository
                 .findByGrupoTipoServicioAndActivoTrueAndFechaBetweenOrderByFechaAscHoraInicioAsc(
                         tipo,
@@ -465,6 +462,7 @@ public class ReservaClaseServiceImpl
                         sesion ->
                                 sesion.getEstado()
                                 == EstadoSesionClase.PROGRAMADA)
+                .filter(sesion -> sesion.iniciaDespuesDe(ahora))
                 .map(this::convertirSesion)
                 .toList();
     }

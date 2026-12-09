@@ -119,7 +119,7 @@ export default function Reportes() {
               <ul className="lista-alertas">
                 {reporte.stockBajo.map((a) => (
                   <li key={a.productoId}>
-                    <span className={`badge ${a.nivel === "AGOTADO" ? "agotado" : "bajo"}`}>{a.nivel}</span>
+                    <span className={`badge ${a.nivel === "AGOTADO" ? "agotado" : "bajo"}`}>{a.nivel === "BAJO" && a.cantidad === a.stockMinimo ? "EN EL MÍNIMO" : a.nivel}</span>
                     <strong>{a.nombre}</strong>
                     <span className="apagado">
                       quedan {a.cantidad} (mínimo {a.stockMinimo})

@@ -1,6 +1,7 @@
 package mx.alphagroup.inventario.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import mx.alphagroup.inventario.dto.ProductoCreateRequest;
 import mx.alphagroup.inventario.dto.ProductoUpdateRequest;
 import mx.alphagroup.inventario.entity.Categoria;
 import mx.alphagroup.inventario.entity.Producto;
+import mx.alphagroup.inventario.exception.NegocioException;
 import mx.alphagroup.inventario.repository.CategoriaRepository;
 import mx.alphagroup.inventario.repository.MovimientoRepository;
 import mx.alphagroup.inventario.repository.ProductoRepository;
@@ -29,8 +31,16 @@ class ProductoServiceTest {
         when(categorias.findByIdAndActivaTrue(1L)).thenReturn(Optional.of(padel));
         when(productos.save(any(Producto.class))).thenAnswer(llamada -> llamada.getArgument(0));
         var precio = new BigDecimal("35.00");
-        var alta = new ProductoCreateRequest("Pelota para venta", 1L, 0, BigDecimal.ZERO, precio, 0);
-        assertEquals(precio, servicio.crear(alta, null).precioVenta());
+        var alta = new ProductoCreateRequest("Pelota para venta", 1L, 2, BigDecimal.ZERO, precio, 2);
+        var producto = servicio.crear(alta, null);
+        assertEquals(precio, producto.precioVenta());
+        assertEquals(2, producto.stockMinimo());
+    }
+
+    @Test
+    void exigeStockMinimoPositivoCuandoHayPrecio() {
+        var alta = new ProductoCreateRequest("Pelota para venta", 1L, 0, BigDecimal.ZERO, BigDecimal.TEN, 0);
+        assertThrows(NegocioException.class, () -> servicio.crear(alta, null));
     }
 
     @Test

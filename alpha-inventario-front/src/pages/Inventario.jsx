@@ -9,8 +9,7 @@ import { useToast } from "../components/toast.jsx";
  * Panel de inventario general dividido por categorías (tabla `categorias` de la base).
  * Primero se muestra la lista de categorías; al hacer clic en una se abre la lista de
  * sus productos. El gerente puede crear nuevas categorías desde esta pantalla. Las
- * categorías con `esDeVenta = false` (Gym, Padel, Barre, Indor…) son de control: sin
- * costo, precio ni stock mínimo. Con `soloLectura` (rol RECEPCIONISTA) se ve igual
+ * categorías con `esDeVenta = false` (Gym, Padel, Barre, Indor…) son de control. El precio es opcional en cualquier categoría. Con `soloLectura` (rol RECEPCIONISTA) se ve igual
  * pero sin acciones de modificación.
  */
 export default function Inventario({ soloLectura = false }) {
@@ -20,6 +19,13 @@ export default function Inventario({ soloLectura = false }) {
   const [busqueda, setBusqueda] = useState("");
   const [alertas, setAlertas] = useState([]);
   const [productoEnEdicion, setProductoEnEdicion] = useState(null); // null | "nuevo" | producto
+  const [precioEnEdicion, setPrecioEnEdicion] = useState(null);
+  const precioProducto = precioEnEdicion ?? (productoEnEdicion?.precioVenta || "");
+  const requiereMinimo = Number(precioProducto) > 0;
+  function abreProducto(producto) {
+    setPrecioEnEdicion(null);
+    setProductoEnEdicion(producto);
+  }
   const [movimiento, setMovimiento] = useState(null); // { producto, tipo: "ENTRADA" | "SALIDA" }
   const [motivoSalida, setMotivoSalida] = useState(""); // motivo elegido en el form de salida ("" = sin elegir)
   const [productoAEliminar, setProductoAEliminar] = useState(null); // producto pendiente de eliminar
@@ -101,8 +107,7 @@ export default function Inventario({ soloLectura = false }) {
       cantidad: Number(f.get("cantidad") || 0),
       costoUnitario: esVenta ? Number(f.get("costoUnitario")) : 0,
       precioVenta: f.get("precioVenta") === "" ? null : Number(f.get("precioVenta")),
-      // Sin stock mínimo en las categorías de control (el back lo exige, se envía en 0).
-      stockMinimo: esVenta ? Number(f.get("stockMinimo") || 0) : 0,
+      stockMinimo: Number(f.get("stockMinimo") || 0),
     };
     try {
       if (productoEnEdicion === "nuevo") {
@@ -466,7 +471,7 @@ export default function Inventario({ soloLectura = false }) {
           {!soloLectura && !verInactivos && (
             <button
               className="btn primario"
-              onClick={() => setProductoEnEdicion("nuevo")}
+              onClick={() => abreProducto("nuevo")}
             >
               + Nuevo producto
             </button>
@@ -579,7 +584,7 @@ export default function Inventario({ soloLectura = false }) {
                       </button>
                       <button
                         className="btn chica"
-                        onClick={() => setProductoEnEdicion(p)}
+                        onClick={() => abreProducto(p)}
                       >
                         Editar
                       </button>
@@ -636,16 +641,6 @@ export default function Inventario({ soloLectura = false }) {
                     La existencia se modifica con entradas o salidas, no editándola.
                   </p>
                 )}
-                <label className="campo">
-                  <span>Stock mínimo *</span>
-                  <input
-                    name="stockMinimo"
-                    type="number"
-                    min={0}
-                    required
-                    defaultValue={productoEnEdicion === "nuevo" ? 0 : productoEnEdicion.stockMinimo}
-                  />
-                </label>
               </div>
             ) : productoEnEdicion === "nuevo" ? (
               <label className="campo">
@@ -680,10 +675,24 @@ export default function Inventario({ soloLectura = false }) {
                 type="number"
                 step="0.01"
                 min={0}
-                defaultValue={productoEnEdicion === "nuevo" ? "" : productoEnEdicion.precioVenta || ""}
+                value={precioProducto}
+                onChange={(e) => setPrecioEnEdicion(e.target.value)}
               />
               <small className="apagado">Déjalo vacío si el artículo es de control y no se vende.</small>
             </label>
+            {(esVenta || requiereMinimo) && (
+              <label className="campo">
+                <span>Stock mínimo *</span>
+                <input
+                  name="stockMinimo"
+                  type="number"
+                  min={requiereMinimo ? 1 : 0}
+                  step={1}
+                  required
+                  defaultValue={productoEnEdicion === "nuevo" ? (esVenta ? 0 : "") : productoEnEdicion.stockMinimo}
+                />
+              </label>
+            )}
             <div className="acciones-formulario">
               <button type="button" className="btn fantasma" onClick={() => setProductoEnEdicion(null)}>
                 Cancelar

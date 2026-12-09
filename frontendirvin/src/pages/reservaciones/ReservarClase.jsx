@@ -586,7 +586,7 @@ function ReservarClase() {
 
             try {
 
-                await comprarPlanReserva(
+                const planAsignado = await comprarPlanReserva(
                     cliente.id,
                     planId
                 );
@@ -598,7 +598,9 @@ function ReservarClase() {
                 setMostrarPlanes(false);
 
                 setMensaje(
-                    "Plan asignado correctamente."
+                    planAsignado.estado === "PENDIENTE"
+                        ? `Plan asignado. Inicia el ${planAsignado.fechaInicio}.`
+                        : "Plan asignado correctamente."
                 );
 
                 setError("");
@@ -1148,20 +1150,17 @@ function ReservarClase() {
 
                         </div>
 
-                        {!planVigente && (
-
-                            <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={() =>
-                                    setMostrarPlanes(
-                                        true
-                                    )
-                                }
-                            >
-                                Asignar plan
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            className="btn-primary"
+                            onClick={() =>
+                                setMostrarPlanes(
+                                    true
+                                )
+                            }
+                        >
+                            {planVigente || planPendiente ? "Asignar plan adicional" : "Asignar plan"}
+                        </button>
 
                     </div>
                 )}

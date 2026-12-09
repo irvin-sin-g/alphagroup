@@ -622,7 +622,7 @@ function ProgramacionClases() {
 
             try {
 
-                await comprarPlanReserva(
+                const planAsignado = await comprarPlanReserva(
                     clienteGrupo.id,
                     planId
                 );
@@ -645,7 +645,9 @@ function ProgramacionClases() {
                 setPlanId(null);
 
                 setMensaje(
-                    "Plan asignado correctamente. Ya puedes inscribir al cliente."
+                    planAsignado.estado === "PENDIENTE"
+                        ? `Plan asignado. Inicia el ${planAsignado.fechaInicio}.`
+                        : "Plan asignado correctamente."
                 );
 
                 setError("");
@@ -1965,20 +1967,17 @@ function ProgramacionClases() {
 
                                 </div>
 
-                                {!elegibilidad.elegible && (
-
-                                    <button
-                                        type="button"
-                                        className="btn-primary"
-                                        onClick={() =>
-                                            setMostrarPlanes(
-                                                true
-                                            )
-                                        }
-                                    >
-                                        Asignar plan
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    className="btn-primary"
+                                    onClick={() =>
+                                        setMostrarPlanes(
+                                            true
+                                        )
+                                    }
+                                >
+                                    {elegibilidad.elegible ? "Asignar plan adicional" : "Asignar plan"}
+                                </button>
 
                             </div>
                         )}

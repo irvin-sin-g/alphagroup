@@ -340,6 +340,20 @@ public class ProgramacionClaseServiceImpl
                         new RuntimeException(
                                 "Cliente no encontrado"));
 
+        LocalDateTime ahora = LocalDateTime.now();
+        List<SesionClase> sesionesFuturas = sesionRepository
+                .findByGrupoIdAndActivoTrueOrderByFechaAsc(grupoId).stream()
+                .filter(sesion -> sesion.getEstado() == EstadoSesionClase.PROGRAMADA)
+                .filter(sesion -> sesion.iniciaDespuesDe(ahora))
+                .toList();
+
+        if (sesionesFuturas.isEmpty()) {
+            return ElegibilidadGrupoResponse.builder()
+                    .elegible(false)
+                    .mensaje("El grupo ya no tiene sesiones futuras disponibles.")
+                    .build();
+        }
+
         List<ClientePlanReservaResponse> planes =
                 reservaClaseService
                         .obtenerPlanesCliente(
@@ -357,13 +371,9 @@ public class ProgramacionClaseServiceImpl
                                         plan.getEstado()))
                         .filter(
                                 plan ->
-                                    !plan.getFechaFin()
-                                        .isBefore(
-                                            grupo.getFechaInicio())
-                                    &&
-                                    !plan.getFechaInicio()
-                                        .isAfter(
-                                            grupo.getFechaFin()))
+                                    sesionesFuturas.stream().anyMatch(sesion ->
+                                        !sesion.getFecha().isBefore(plan.getFechaInicio())
+                                        && !sesion.getFecha().isAfter(plan.getFechaFin())))
                         .filter(
                                 plan ->
                                     plan.getClasesDisponibles()
@@ -459,11 +469,10 @@ public class ProgramacionClaseServiceImpl
 
         int omitidas = 0;
 
+        LocalDateTime ahora = LocalDateTime.now();
         for (SesionClase sesion : sesiones) {
 
-            if (sesion.getFecha()
-                    .isBefore(
-                        LocalDate.now())) {
+            if (!sesion.iniciaDespuesDe(ahora)) {
 
                 continue;
             }

@@ -1,6 +1,7 @@
 package alpha.sistemaweb.model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import jakarta.persistence.Column;
@@ -100,4 +101,7 @@ public class SesionClase {
     @Column(nullable = false)
     @Builder.Default
     private boolean activo = true;
+    public boolean iniciaDespuesDe(LocalDateTime momento) {
+        return fecha.atTime(horaInicio).isAfter(momento);
+    }
 }
