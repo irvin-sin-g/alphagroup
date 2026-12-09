@@ -150,7 +150,7 @@ public class ReporteController {
     @GetMapping("/clientes")
     public ResponseEntity<ReporteClientesResponse>
             clientes(
-                    @RequestParam
+                    @RequestParam(required = false)
                     @DateTimeFormat(
                         iso =
                             DateTimeFormat.ISO.DATE
@@ -159,6 +159,6 @@ public class ReporteController {
 
         return ResponseEntity.ok(
                 service.clientes(
-                    fecha));
+                    fecha == null ? LocalDate.now() : fecha));
     }
 }

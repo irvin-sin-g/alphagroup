@@ -21,6 +21,15 @@ public class PlanReservaServiceImpl
     private final PlanReservaRepository repository;
 
     @Override
+    @Transactional
+    public void actualizarPrecio(Long id, double precio) {
+        if (repository.actualizarPrecio(id, precio) == 0 && repository.findByIdAndActivoTrue(id).isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "Plan no encontrado");
+        }
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<PlanReservaResponse>
             obtenerTodos() {

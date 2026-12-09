@@ -4725,37 +4725,17 @@ textarea:focus {
         background: white;
     }
 
+    .credential-print-area {
+        display: block;
+    }
+
     .membership-card-print {
-        width: 85.6mm;
-
-        height: 54mm;
-
+        /* 856 × 540 screen pixels become approximately 85.6 × 54 mm. */
+        zoom: 0.378;
         margin: 0;
-
-        padding: 4.8mm;
-
-        border: 0;
-
         box-shadow: none;
-    }
-
-    .membership-card-accent {
-        width: 18mm;
-    }
-
-    .membership-card-body {
-        grid-template-columns:
-            18mm 1fr;
-
-        gap: 4mm;
-
-        margin-top: 5mm;
-    }
-
-    .membership-photo {
-        width: 18mm;
-
-        height: 22mm;
+        print-color-adjust: exact;
+        break-inside: avoid;
     }
 
     .ticket {
@@ -4768,3 +4748,12 @@ textarea:focus {
         box-shadow: none;
     }
 }
+
+.profile-photo { width: 96px; height: 96px; flex: 0 0 96px; overflow: hidden; border-radius: 12px; display: grid; place-items: center; background: var(--alpha-gray-soft); }
+.profile-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.credential-print-area { max-width: 100%; overflow-x: auto; }
+.precios-planes-clase { margin: 16px 0; }
+.precios-planes-clase summary { cursor: pointer; font-weight: 700; }
+.precios-planes-clase form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+.precios-planes-clase label { display: grid; gap: 6px; }

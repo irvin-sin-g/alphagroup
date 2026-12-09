@@ -47,6 +47,7 @@ const DIAS = [
 ];
 
 function ProgramacionClases() {
+    const { tieneRol } = useAuth();
 
     /* =====================================================
        UTILIDADES FECHA
@@ -801,6 +802,8 @@ function ProgramacionClases() {
                 to="/reservaciones"
                 label="Reservaciones"
             />
+
+            {tieneRol("ADMIN") && <PreciosPlanesClase />}
 
             <div className="page-header">
 
@@ -2138,3 +2141,5 @@ function ProgramacionClases() {
 }
 
 export default ProgramacionClases;
+import { useAuth } from "../../context/AuthContext";
+import PreciosPlanesClase from "./PreciosPlanesClase";

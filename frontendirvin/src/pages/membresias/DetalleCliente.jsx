@@ -267,8 +267,7 @@ function DetalleCliente() {
                             <img
                                 src={
                                     obtenerFotoClienteUrl(
-                                        cliente.id,
-                                        Date.now()
+                                        cliente.id
                                     )
                                 }
                                 alt={

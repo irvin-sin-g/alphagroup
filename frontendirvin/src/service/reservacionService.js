@@ -5,6 +5,10 @@ import api
    PLANES
 ========================================================= */
 
+export async function actualizarPrecioPlanReserva(id, precio) {
+    await api.patch(`/reservaciones/planes/${id}/precio`, { precio });
+}
+
 const obtenerPlanesReserva =
     async (
         tipo = null

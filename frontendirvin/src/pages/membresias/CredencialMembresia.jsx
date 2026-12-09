@@ -5,6 +5,7 @@ import {
 import {
     useEffect,
     useState,
+    useRef,
 } from "react";
 
 import {
@@ -21,6 +22,14 @@ import {
 } from "../../service/clienteService";
 
 function CredencialMembresia() {
+    const foto = useRef(null);
+    const [fotoFallida, setFotoFallida] = useState(false);
+    const imprimir = async () => {
+        if (foto.current) {
+            try { await foto.current.decode(); } catch { setFotoFallida(true); }
+        }
+        requestAnimationFrame(() => window.print());
+    };
 
     const { id } =
         useParams();
@@ -90,7 +99,8 @@ function CredencialMembresia() {
     if (error) {
         return (
             <div className="print-page-screen">
-                <div className="alert alert-error">
+                <BackButton to={`/membresias/clientes/${id}`} label="Volver al cliente" />
+                <div className="alert alert-error" role="alert">
                     {error}
                 </div>
             </div>
@@ -118,9 +128,7 @@ function CredencialMembresia() {
                 <button
                     type="button"
                     className="btn-primary"
-                    onClick={() =>
-                        window.print()
-                    }
+                    onClick={imprimir}
                 >
                     <Printer size={17} />
                     Imprimir
@@ -155,13 +163,14 @@ function CredencialMembresia() {
 
                         <div className="membership-photo">
 
-                            {cliente.tieneFoto ? (
+                            {cliente.tieneFoto && !fotoFallida ? (
 
                                 <img
+                                    ref={foto}
+                                    onError={() => setFotoFallida(true)}
                                     src={
                                         obtenerFotoClienteUrl(
-                                            cliente.id,
-                                            Date.now()
+                                            cliente.id
                                         )
                                     }
                                     alt=""

@@ -159,7 +159,8 @@ public class ClienteMembresiaServiceImpl
                                 hoy,
                                 hoy)
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.NOT_FOUND,
                                         "El cliente no tiene una membresía vigente"));
 
         return convertirAResponse(membresiaActual);

@@ -1,3 +1,4 @@
+import { periodoReporte } from "../utils/periodoReporte";
 import {
     BarChart3,
     CalendarDays,
@@ -78,59 +79,8 @@ function Reportes() {
        FECHAS
     ===================================================== */
 
-    const iso =
-        (fecha) => {
-
-            const year =
-                fecha.getFullYear();
-
-            const month =
-                String(
-                    fecha.getMonth()
-                    + 1
-                ).padStart(
-                    2,
-                    "0"
-                );
-
-            const day =
-                String(
-                    fecha.getDate()
-                ).padStart(
-                    2,
-                    "0"
-                );
-
-            return `${year}-${month}-${day}`;
-        };
-
-    const hoy =
-        new Date();
-
-    const inicioMes =
-        new Date(
-            hoy.getFullYear(),
-            hoy.getMonth(),
-            1
-        );
-
-    const [
-        inicio,
-        setInicio,
-    ] = useState(
-        iso(
-            inicioMes
-        )
-    );
-
-    const [
-        fin,
-        setFin,
-    ] = useState(
-        iso(
-            hoy
-        )
-    );
+    const [inicio, setInicio] = useState(() => periodoReporte("MES").inicio);
+    const [fin, setFin] = useState(() => periodoReporte("MES").fin);
 
     const [
         periodo,
@@ -201,67 +151,14 @@ function Reportes() {
        PERIODO
     ===================================================== */
 
-    const aplicarPeriodo =
-        (opcion) => {
-
-            const ahora =
-                new Date();
-
-            let desde =
-                new Date();
-
-            if (
-                opcion === "HOY"
-            ) {
-
-                desde =
-                    new Date(
-                        ahora
-                    );
-
-            } else if (
-                opcion === "7DIAS"
-            ) {
-
-                desde.setDate(
-                    ahora.getDate()
-                    - 6
-                );
-
-            } else if (
-                opcion === "MES"
-            ) {
-
-                desde =
-                    new Date(
-                        ahora.getFullYear(),
-                        ahora.getMonth(),
-                        1
-                    );
-            }
-
-            setPeriodo(
-                opcion
-            );
-
-            if (
-                opcion
-                !== "PERSONALIZADO"
-            ) {
-
-                setInicio(
-                    iso(
-                        desde
-                    )
-                );
-
-                setFin(
-                    iso(
-                        ahora
-                    )
-                );
-            }
-        };
+    const aplicarPeriodo = (opcion) => {
+        setPeriodo(opcion);
+        if (opcion !== "PERSONALIZADO") {
+            const rango = periodoReporte(opcion);
+            setInicio(rango.inicio);
+            setFin(rango.fin);
+        }
+    };
 
     /* =====================================================
        CARGA
@@ -271,17 +168,12 @@ function Reportes() {
     const cargar =
         async () => {
 
-            if (
-                !inicio
-                || !fin
-            ) {
+            if (area !== "CLIENTES" && (!inicio || !fin)) {
 
                 return;
             }
 
-            if (
-                inicio > fin
-            ) {
+            if (area !== "CLIENTES" && inicio > fin) {
 
                 setError(
                     "La fecha inicial no puede ser posterior a la fecha final."
@@ -361,9 +253,7 @@ function Reportes() {
                 ) {
 
                     resultado =
-                        await obtenerReporteClientes(
-                            fin
-                        );
+                        await obtenerReporteClientes();
                 }
 
                 setDatos(
@@ -1182,7 +1072,7 @@ function Reportes() {
                     .replaceAll(
                         " ",
                         "_"
-                    )}_${inicio}_${fin}.xlsx`
+                    )}${area === "CLIENTES" ? "_estado_actual" : `_${inicio}_${fin}`}.xlsx`
             );
         };
 
@@ -2549,7 +2439,7 @@ function Reportes() {
                     .replaceAll(
                         " ",
                         "_"
-                    )}_${inicio}_${fin}.pdf`
+                    )}${area === "CLIENTES" ? "_estado_actual" : `_${inicio}_${fin}`}.pdf`
             );
         };
 

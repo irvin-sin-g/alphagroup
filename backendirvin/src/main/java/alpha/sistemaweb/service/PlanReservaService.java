@@ -23,4 +23,6 @@ public interface PlanReservaService {
             PlanReservaRequest request);
 
     void eliminar(Long id);
+
+    void actualizarPrecio(Long id, double precio);
 }

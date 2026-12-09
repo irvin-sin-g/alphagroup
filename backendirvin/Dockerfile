@@ -11,4 +11,4 @@ RUN useradd --system --create-home spring
 COPY --from=build /app/target/*.jar app.jar
 USER spring
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=America/Mexico_City", "-jar", "/app/app.jar"]

@@ -1,5 +1,10 @@
 package alpha.sistemaweb.controller;
 
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.web.bind.annotation.PatchMapping;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -27,6 +32,16 @@ import lombok.RequiredArgsConstructor;
 public class PlanReservaController {
 
     private final PlanReservaService service;
+
+    public record PrecioPlanRequest(@NotNull @DecimalMin("0.01")
+            @Digits(integer = 8, fraction = 2) BigDecimal precio) {}
+
+    @PatchMapping("/{id}/precio")
+    public ResponseEntity<Void> actualizarPrecio(@PathVariable Long id,
+            @Valid @RequestBody PrecioPlanRequest request) {
+        service.actualizarPrecio(id, request.precio().doubleValue());
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping
     public ResponseEntity<List<PlanReservaResponse>>
