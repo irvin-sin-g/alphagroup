@@ -4,14 +4,13 @@ import mx.alphagroup.inventario.entity.ObjetivoMaderoterapia;
 import mx.alphagroup.inventario.entity.ServicioCita;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Formulario de cita. Los campos comunes son obligatorios; los específicos de cada servicio
+ * El nombre y teléfono se capturan para citas sin cuenta. Los campos específicos de cada servicio
  * se validan en {@code CitaService} según el servicio elegido. {@code usuarioId} solo lo usa
  * el personal para agendar a nombre de un usuario existente (null = cliente sin cuenta).
  */
@@ -19,8 +18,8 @@ public record CitaRequest(
         @NotNull ServicioCita servicio,
         @NotNull LocalDate fecha,
         @NotNull LocalTime hora,
-        @NotBlank @Size(max = 120) String nombreCompleto,
-        @NotBlank @Size(max = 30) String telefono,
+        @Size(max = 120) String nombreCompleto,
+        @Size(max = 30) String telefono,
         @Size(max = 500) String observaciones,
         Long usuarioId,
 

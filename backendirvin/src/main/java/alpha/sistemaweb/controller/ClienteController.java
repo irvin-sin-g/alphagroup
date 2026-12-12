@@ -182,6 +182,12 @@ public class ClienteController {
                                         request));
     }
 
+    @GetMapping("/{clienteId}/membresias/vigencia-prevista")
+    public ClienteMembresiaResponse previsualizarVigencia(
+            @PathVariable Long clienteId, @RequestParam Long membresiaId) {
+        return clienteMembresiaService.previsualizar(clienteId, membresiaId);
+    }
+
     @PostMapping("/{clienteId}/membresias/renovar")
     public ResponseEntity<ClienteMembresiaResponse>
             renovar(

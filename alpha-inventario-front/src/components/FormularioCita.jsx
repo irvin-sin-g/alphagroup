@@ -34,11 +34,14 @@ export default function FormularioCita({
   const contacto = mostrarTitular
     ? usuarios.find(usuario => String(usuario.id) === titularId)
     : clienteActual;
+  const usaFicha = mostrarTitular ? titularId !== "" : Boolean(clienteActual);
+  const datosFichaIncompletos = usaFicha && (!contacto?.nombreCompleto?.trim() || !contacto?.telefono?.trim());
   const [version, setVersion] = useState(0); // al cambiar, remonta el form y lo limpia
 
   async function alEnviar(e) {
     e.preventDefault();
     setError("");
+    if (datosFichaIncompletos) return;
     const f = new FormData(e.target);
     const fecha = f.get("fecha");
     const hora = f.get("hora");
@@ -55,12 +58,13 @@ export default function FormularioCita({
       servicio,
       fecha,
       hora,
-      nombreCompleto: (f.get("nombreCompleto") || "").trim(),
-      telefono: (f.get("telefono") || "").trim(),
       observaciones: (f.get("observaciones") || "").trim() || null,
     };
-    const titular = f.get("usuarioId");
-    if (mostrarTitular && titular) cuerpo.usuarioId = Number(titular);
+    if (!usaFicha) {
+      cuerpo.nombreCompleto = (f.get("nombreCompleto") || "").trim();
+      cuerpo.telefono = (f.get("telefono") || "").trim();
+    }
+    if (mostrarTitular && titularId) cuerpo.usuarioId = Number(titularId);
 
     if (servicio === "FISIOTERAPIA") {
       cuerpo.zonaAfectada = (f.get("zonaAfectada") || "").trim();
@@ -125,13 +129,19 @@ export default function FormularioCita({
       <div className="campos-fila" key={titularId}>
         <label className="campo">
           <span>Nombre completo *</span>
-          <input name="nombreCompleto" defaultValue={contacto?.nombreCompleto ?? ""} required maxLength={120} placeholder="Nombre del paciente" />
+          <input name="nombreCompleto" defaultValue={contacto?.nombreCompleto ?? ""} readOnly={usaFicha} required={!usaFicha} maxLength={120} placeholder="Nombre del paciente" />
         </label>
         <label className="campo">
           <span>Teléfono *</span>
-          <input name="telefono" defaultValue={contacto?.telefono ?? ""} required maxLength={30} placeholder="Ej. 5551234567" />
+          <input name="telefono" defaultValue={contacto?.telefono ?? ""} readOnly={usaFicha} required={!usaFicha} maxLength={30} placeholder="Ej. 5551234567" />
         </label>
       </div>
+
+      {datosFichaIncompletos && (
+        <p className="error-form" role="status">
+          La ficha del cliente debe tener nombre y teléfono para agendar. Actualiza esos datos en Clientes.
+        </p>
+      )}
 
       {servicio === "FISIOTERAPIA" ? (
         <>
@@ -197,7 +207,7 @@ export default function FormularioCita({
       )}
 
       <div className="acciones-formulario">
-        <button type="submit" className="btn primario" disabled={enviando}>
+        <button type="submit" className="btn primario" disabled={enviando || datosFichaIncompletos}>
           {enviando ? "Guardando…" : textoBoton}
         </button>
       </div>

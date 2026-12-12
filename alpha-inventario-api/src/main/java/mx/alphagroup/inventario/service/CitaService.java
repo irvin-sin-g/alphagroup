@@ -61,10 +61,22 @@ public class CitaService {
             if (r.usuarioId() != null && !r.usuarioId().equals(actor.getId())) {
                 throw new NegocioException(HttpStatus.FORBIDDEN, "Solo puedes agendar citas a tu propio nombre.");
             }
-            titular = new CentralSessionUser(actor.getId(), actor.getNombre(), actor.getCorreo(), "CLIENTE", actor.getClienteId(), null);
+            titular = new CentralSessionUser(actor.getId(), actor.getNombre(), actor.getCorreo(), "CLIENTE", actor.getClienteId(), actor.getTelefono());
         } else if (r.usuarioId() != null) {
             titular = sessions.clients(cookie).stream().filter(u -> u.id().equals(r.usuarioId())).findFirst()
                     .orElseThrow(() -> new NegocioException(HttpStatus.NOT_FOUND, "La cuenta seleccionada no existe."));
+        }
+
+        String nombre = limpiar(titular == null ? r.nombreCompleto() : titular.nombre());
+        String telefono = limpiar(titular == null ? r.telefono() : titular.telefono());
+        if (nombre == null || telefono == null) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST, titular == null
+                    ? "El nombre completo y el teléfono son obligatorios."
+                    : "Actualiza el nombre y el teléfono en la ficha del cliente antes de agendar.");
+        }
+        if (nombre.length() > 120 || telefono.length() > 30) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST,
+                    "El nombre debe tener hasta 120 caracteres y el teléfono hasta 30.");
         }
 
         if (repository.existsByServicioAndFechaHoraAndEstadoNot(r.servicio(), fechaHora, EstadoCita.CANCELADA)) {
@@ -73,7 +85,7 @@ public class CitaService {
                             + " a las " + horaLegible(fechaHora) + ". Elige otro horario.");
         }
 
-        Cita cita = new Cita(r.servicio(), fechaHora, r.nombreCompleto().trim(), r.telefono().trim(),
+        Cita cita = new Cita(r.servicio(), fechaHora, nombre, telefono,
                 limpiar(r.observaciones()), titular == null ? null : titular.id(),
                 titular == null ? null : titular.correo(), titular == null ? null : titular.nombre());
         if (r.servicio() == ServicioCita.FISIOTERAPIA) {

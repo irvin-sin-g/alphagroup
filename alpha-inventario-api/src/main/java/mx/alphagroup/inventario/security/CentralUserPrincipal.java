@@ -23,6 +23,7 @@ public final class CentralUserPrincipal implements UserDetails {
 
     public Long getId() { return user.id(); }
     public String getNombre() { return user.nombre(); }
+    public String getTelefono() { return user.telefono(); }
     public String getCorreo() { return user.correo(); }
     public String getRolCentral() { return user.rol(); }
     public Long getClienteId() { return user.clienteId(); }

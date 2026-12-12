@@ -47,6 +47,15 @@ public class ClienteMembresiaServiceImpl
         return registrar(clienteId, request, true);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ClienteMembresiaResponse previsualizar(Long clienteId, Long membresiaId) {
+        Cliente cliente = buscarCliente(clienteId);
+        Membresia membresia = buscarMembresia(membresiaId);
+        LocalDateTime ahora = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        return convertirAResponse(prepararRegistro(cliente, membresia, ahora, inicioPara(clienteId, ahora)));
+    }
+
     private ClienteMembresiaResponse registrar(
             Long clienteId, ContratacionMembresiaRequest request, boolean renovacion) {
 
@@ -54,29 +63,37 @@ public class ClienteMembresiaServiceImpl
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
         Membresia membresia = buscarMembresia(request.getMembresiaId());
         LocalDateTime ahora = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
-        LocalDateTime inicio = clienteMembresiaRepository
+        LocalDateTime inicio = inicioPara(clienteId, ahora);
+        if (!renovacion && inicio.isAfter(ahora)) {
+            throw new RuntimeException(
+                    "El cliente ya tiene una membresía vigente o programada. Utiliza la opción renovar.");
+        }
+
+        ClienteMembresia registro = prepararRegistro(cliente, membresia, ahora, inicio);
+        return convertirAResponse(clienteMembresiaRepository.save(registro));
+    }
+
+    private LocalDateTime inicioPara(Long clienteId, LocalDateTime ahora) {
+        return clienteMembresiaRepository
                 .findByClienteIdAndActivoTrueOrderByFechaInicioDesc(clienteId).stream()
                 .map(ClienteMembresia::finVigencia)
                 .max(Comparator.naturalOrder())
                 .filter(fin -> fin.isAfter(ahora))
                 .orElse(ahora);
+    }
 
-        if (!renovacion && inicio.isAfter(ahora)) {
-            throw new RuntimeException(
-                    "El cliente ya tiene una membres?a vigente o programada. Utiliza la opci?n renovar.");
-        }
-
-        ClienteMembresia registro = ClienteMembresia.builder()
+    private ClienteMembresia prepararRegistro(
+            Cliente cliente, Membresia membresia, LocalDateTime ahora, LocalDateTime inicio) {
+        return ClienteMembresia.builder()
                 .cliente(cliente)
                 .membresia(membresia)
+                .fechaRegistro(ahora)
                 .fechaInicio(inicio.toLocalDate())
                 .fechaFin(inicio.plusDays(membresia.getDuracionDias()).toLocalDate())
                 .horaVigencia(inicio.toLocalTime())
                 .precioPagado(membresia.getPrecio())
                 .activo(true)
                 .build();
-
-        return convertirAResponse(clienteMembresiaRepository.save(registro));
     }
 
     @Override
@@ -217,6 +234,7 @@ public class ClienteMembresiaServiceImpl
                 .fechaFin(
                         clienteMembresia.getFechaFin())
                 .horaVigencia(clienteMembresia.getHoraVigencia())
+                .fechaRegistro(clienteMembresia.getFechaRegistro())
                 .precioPagado(
                         clienteMembresia.getPrecioPagado())
                 .estado(

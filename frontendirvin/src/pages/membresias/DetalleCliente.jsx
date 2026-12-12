@@ -24,6 +24,7 @@ import {
     obtenerCliente,
     obtenerFotoClienteUrl,
     obtenerHistorial,
+    obtenerVigenciaPrevista,
     obtenerMembresiaActual,
     renovarMembresia,
 } from "../../service/clienteService";
@@ -31,6 +32,13 @@ import {
 import {
     obtenerMembresias,
 } from "../../service/membresiaService";
+
+function fechaConHora(fecha, hora) {
+    if (!fecha) return "?";
+    const [anio, mes, dia] = fecha.split("-");
+    const fechaLegible = [dia, mes, anio].join("/");
+    return hora ? fechaLegible + " " + hora.slice(0, 5) : fechaLegible;
+}
 
 function DetalleCliente() {
 
@@ -80,9 +88,38 @@ function DetalleCliente() {
         setMensaje,
     ] = useState("");
 
+    const [vistaPrevia, setVistaPrevia] = useState(null);
+    const [guardando, setGuardando] = useState(false);
+
     useEffect(() => {
         cargarDatos();
     }, [id]);
+
+    useEffect(() => {
+        if (!membresiaSeleccionada) return;
+        const control = new AbortController();
+        obtenerVigenciaPrevista(id, membresiaSeleccionada, control.signal)
+            .then(datos => {
+                if (!control.signal.aborted) {
+                    setVistaPrevia({ clienteId: id, planId: membresiaSeleccionada, datos });
+                }
+            })
+            .catch(err => {
+                if (!control.signal.aborted) {
+                    setVistaPrevia({
+                        clienteId: id,
+                        planId: membresiaSeleccionada,
+                        error: err.response?.data?.mensaje || "No se pudo consultar la vigencia prevista.",
+                    });
+                }
+            });
+        return () => control.abort();
+    }, [id, membresiaSeleccionada]);
+
+    const consultaActual = vistaPrevia?.clienteId === id && vistaPrevia.planId === membresiaSeleccionada
+        ? vistaPrevia
+        : null;
+    const vigenciaPrevista = consultaActual?.datos;
 
     const cargarDatos =
         async () => {
@@ -143,66 +180,32 @@ function DetalleCliente() {
             }
         };
 
-    const procesar =
-        async () => {
+    const procesar = async () => {
+        if (!vigenciaPrevista || guardando) return;
 
-            if (
-                !membresiaSeleccionada
-            ) {
+        setGuardando(true);
+        setError("");
+        setMensaje("");
+        try {
+            const renovacion = historial.length > 0;
+            const operacion = renovacion ? renovarMembresia : contratarMembresia;
+            const registro = await operacion(id, Number(membresiaSeleccionada));
+            const inicio = fechaConHora(registro.fechaInicio, registro.horaVigencia);
+            const fin = fechaConHora(registro.fechaFin, registro.horaVigencia);
+            const estado = registro.estado === "PENDIENTE"
+                ? "Renovación programada."
+                : renovacion ? "Membresía renovada." : "Membresía contratada.";
 
-                setError(
-                    "Selecciona un plan de membresía."
-                );
-
-                return;
-            }
-
-            try {
-
-                setError("");
-                setMensaje("");
-
-                if (
-                    historial.length === 0
-                ) {
-
-                    await contratarMembresia(
-                        id,
-                        Number(
-                            membresiaSeleccionada
-                        )
-                    );
-
-                    setMensaje(
-                        "Membresía contratada correctamente."
-                    );
-
-                } else {
-
-                    await renovarMembresia(
-                        id,
-                        Number(
-                            membresiaSeleccionada
-                        )
-                    );
-
-                    setMensaje(
-                        "Membresía renovada correctamente."
-                    );
-                }
-
-                setMembresiaSeleccionada("");
-
-                await cargarDatos();
-
-            } catch (err) {
-
-                setError(
-                    err.response?.data?.mensaje
-                    || "No se pudo procesar la membresía."
-                );
-            }
-        };
+            setMensaje(estado + " Inicio: " + inicio + ". Vencimiento: " + fin + ".");
+            setVistaPrevia(null);
+            setMembresiaSeleccionada("");
+            await cargarDatos();
+        } catch (err) {
+            setError(err.response?.data?.mensaje || "No se pudo procesar la membresía.");
+        } finally {
+            setGuardando(false);
+        }
+    };
 
     const formatearFecha = (
         fecha
@@ -501,12 +504,11 @@ function DetalleCliente() {
                             value={
                                 membresiaSeleccionada
                             }
-                            onChange={
-                                (event) =>
-                                    setMembresiaSeleccionada(
-                                        event.target.value
-                                    )
-                            }
+                            disabled={guardando}
+                            onChange={(evento) => {
+                                setVistaPrevia(null);
+                                setMembresiaSeleccionada(evento.target.value);
+                            }}
                         >
 
                             <option value="">
@@ -546,15 +548,28 @@ function DetalleCliente() {
 
                         <span className="input-help">
                             Las renovaciones respetan
-                            los días que el cliente
-                            todavía tenga pagados.
+                            el tiempo que el cliente
+                            todavía tenga pagado.
                         </span>
 
                     </div>
 
+                    {membresiaSeleccionada && (
+                        <p className="input-help" role="status">
+                            {consultaActual?.error || (vigenciaPrevista
+                                ? vigenciaPrevista.estado === "PENDIENTE"
+                                    ? "Programada del " + fechaConHora(vigenciaPrevista.fechaInicio, vigenciaPrevista.horaVigencia)
+                                        + " al " + fechaConHora(vigenciaPrevista.fechaFin, vigenciaPrevista.horaVigencia) + "."
+                                    : "Inicio al confirmar. Vencimiento estimado: "
+                                        + fechaConHora(vigenciaPrevista.fechaFin, vigenciaPrevista.horaVigencia) + "."
+                                : "Consultando la vigencia prevista?")}
+                        </p>
+                    )}
+
                     <button
                         type="button"
                         className="btn-primary full-width"
+                        disabled={!vigenciaPrevista || guardando}
                         onClick={procesar}
                     >
                         <RefreshCw
@@ -607,6 +622,9 @@ function DetalleCliente() {
                                         Plan
                                     </th>
                                     <th>
+                                        Registrada
+                                    </th>
+                                    <th>
                                         Inicio
                                     </th>
                                     <th>
@@ -642,6 +660,10 @@ function DetalleCliente() {
                                             </td>
 
                                             <td>
+                                                {fechaConHora(registro.fechaRegistro?.slice(0, 10), registro.fechaRegistro?.slice(11))}
+                                            </td>
+
+                                            <td>
                                                 {formatearFecha(
                                                     registro
                                                         .fechaInicio
@@ -669,7 +691,7 @@ function DetalleCliente() {
                                                     }
                                                 >
                                                     {
-                                                        registro.estado
+                                                        registro.estado === "PENDIENTE" ? "PROGRAMADA" : registro.estado
                                                     }
                                                 </span>
                                             </td>

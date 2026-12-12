@@ -19,6 +19,8 @@ public interface ClienteMembresiaService {
             Long clienteId,
             ContratacionMembresiaRequest request);
 
+    ClienteMembresiaResponse previsualizar(Long clienteId, Long membresiaId);
+
     List<ClienteMembresiaResponse> obtenerHistorial(
             Long clienteId);
     ClienteMembresiaResponse obtenerMembresiaActual(Long clienteId);

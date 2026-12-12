@@ -100,6 +100,14 @@ const renovarMembresia = async (
     return response.data;
 };
 
+export async function obtenerVigenciaPrevista(clienteId, membresiaId, signal) {
+    const respuesta = await api.get(`/clientes/${clienteId}/membresias/vigencia-prevista`, {
+        params: { membresiaId },
+        signal,
+    });
+    return respuesta.data;
+}
+
 const obtenerHistorial = async (
     clienteId
 ) => {

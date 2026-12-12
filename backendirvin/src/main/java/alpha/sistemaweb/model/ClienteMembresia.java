@@ -50,6 +50,9 @@ public class ClienteMembresia {
     @Column(name = "hora_vigencia")
     private LocalTime horaVigencia;
 
+    @Column(name = "fecha_registro")
+    private LocalDateTime fechaRegistro;
+
     public LocalDateTime inicioVigencia() {
         return horaVigencia == null ? fechaInicio.atStartOfDay() : fechaInicio.atTime(horaVigencia);
     }
