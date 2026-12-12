@@ -2,6 +2,9 @@ package alpha.sistemaweb.service.impl;
 
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -35,97 +38,45 @@ public class ClienteMembresiaServiceImpl
             Long clienteId,
             ContratacionMembresiaRequest request) {
 
-        Cliente cliente = buscarCliente(clienteId);
-
-        Membresia membresia =
-                buscarMembresia(request.getMembresiaId());
-
-        LocalDate hoy = LocalDate.now();
-
-        clienteMembresiaRepository
-        		.findFirstByClienteIdAndActivoTrueOrderByFechaFinDescIdDesc(
-                clienteId)
-                .ifPresent(ultima -> {
-
-                    if (!ultima.getFechaFin().isBefore(hoy)) {
-
-                        throw new RuntimeException(
-                                "El cliente ya tiene una membresía vigente o programada. Utiliza la opción renovar.");
-                    }
-                });
-
-        LocalDate fechaInicio = hoy;
-
-        LocalDate fechaFin = fechaInicio.plusDays(
-                membresia.getDuracionDias() - 1L);
-
-        ClienteMembresia contratacion =
-                ClienteMembresia.builder()
-                        .cliente(cliente)
-                        .membresia(membresia)
-                        .fechaInicio(fechaInicio)
-                        .fechaFin(fechaFin)
-                        .precioPagado(
-                                membresia.getPrecio())
-                        .activo(true)
-                        .build();
-
-        ClienteMembresia guardada =
-                clienteMembresiaRepository.save(
-                        contratacion);
-
-        return convertirAResponse(guardada);
+        return registrar(clienteId, request, false);
     }
 
     @Override
     @Transactional
-    public ClienteMembresiaResponse renovar(
-            Long clienteId,
-            ContratacionMembresiaRequest request) {
+    public ClienteMembresiaResponse renovar(Long clienteId, ContratacionMembresiaRequest request) {
+        return registrar(clienteId, request, true);
+    }
 
-        Cliente cliente = buscarCliente(clienteId);
+    private ClienteMembresiaResponse registrar(
+            Long clienteId, ContratacionMembresiaRequest request, boolean renovacion) {
 
-        Membresia membresia =
-                buscarMembresia(request.getMembresiaId());
+        Cliente cliente = clienteRepository.findActivoParaActualizar(clienteId)
+                .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+        Membresia membresia = buscarMembresia(request.getMembresiaId());
+        LocalDateTime ahora = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        LocalDateTime inicio = clienteMembresiaRepository
+                .findByClienteIdAndActivoTrueOrderByFechaInicioDesc(clienteId).stream()
+                .map(ClienteMembresia::finVigencia)
+                .max(Comparator.naturalOrder())
+                .filter(fin -> fin.isAfter(ahora))
+                .orElse(ahora);
 
-        LocalDate hoy = LocalDate.now();
+        if (!renovacion && inicio.isAfter(ahora)) {
+            throw new RuntimeException(
+                    "El cliente ya tiene una membres?a vigente o programada. Utiliza la opci?n renovar.");
+        }
 
-        LocalDate fechaInicio =
-                clienteMembresiaRepository
-                .findFirstByClienteIdAndActivoTrueOrderByFechaFinDescIdDesc(
-                        clienteId)
-                        .map(ultima -> {
+        ClienteMembresia registro = ClienteMembresia.builder()
+                .cliente(cliente)
+                .membresia(membresia)
+                .fechaInicio(inicio.toLocalDate())
+                .fechaFin(inicio.plusDays(membresia.getDuracionDias()).toLocalDate())
+                .horaVigencia(inicio.toLocalTime())
+                .precioPagado(membresia.getPrecio())
+                .activo(true)
+                .build();
 
-                            if (!ultima.getFechaFin().isBefore(hoy)) {
-
-                                return ultima
-                                        .getFechaFin()
-                                        .plusDays(1);
-                            }
-
-                            return hoy;
-                        })
-                        .orElse(hoy);
-
-        LocalDate fechaFin = fechaInicio.plusDays(
-                membresia.getDuracionDias() - 1L);
-
-        ClienteMembresia renovacion =
-                ClienteMembresia.builder()
-                        .cliente(cliente)
-                        .membresia(membresia)
-                        .fechaInicio(fechaInicio)
-                        .fechaFin(fechaFin)
-                        .precioPagado(
-                                membresia.getPrecio())
-                        .activo(true)
-                        .build();
-
-        ClienteMembresia guardada =
-                clienteMembresiaRepository.save(
-                        renovacion);
-
-        return convertirAResponse(guardada);
+        return convertirAResponse(clienteMembresiaRepository.save(registro));
     }
 
     @Override
@@ -150,14 +101,17 @@ public class ClienteMembresiaServiceImpl
 
         buscarCliente(clienteId);
 
-        LocalDate hoy = LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
 
         ClienteMembresia membresiaActual =
                 clienteMembresiaRepository
-                        .findFirstByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
+                        .findByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
                                 clienteId,
                                 hoy,
-                                hoy)
+                                hoy).stream()
+                        .filter(registro -> "VIGENTE".equals(registro.estadoEn(ahora)))
+                        .findFirst()
                         .orElseThrow(() ->
                                 new org.springframework.web.server.ResponseStatusException(
                                         org.springframework.http.HttpStatus.NOT_FOUND,
@@ -170,7 +124,8 @@ public class ClienteMembresiaServiceImpl
     @Transactional(readOnly = true)
     public List<ClienteMembresiaResponse> obtenerVigentes() {
 
-        LocalDate hoy = LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
 
         return clienteMembresiaRepository
                 .findByActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqual(
@@ -178,7 +133,7 @@ public class ClienteMembresiaServiceImpl
                         hoy)
                 .stream()
                 .filter(registro ->
-                        registro.getCliente().isActivo())
+                        registro.getCliente().isActivo() && "VIGENTE".equals(registro.estadoEn(ahora)))
                 .map(this::convertirAResponse)
                 .toList();
     }
@@ -194,7 +149,8 @@ public class ClienteMembresiaServiceImpl
                     "La cantidad de días no puede ser negativa");
         }
 
-        LocalDate hoy = LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
         LocalDate limite = hoy.plusDays(dias);
 
         return clienteMembresiaRepository
@@ -204,7 +160,7 @@ public class ClienteMembresiaServiceImpl
                         limite)
                 .stream()
                 .filter(registro ->
-                        registro.getCliente().isActivo())
+                        registro.getCliente().isActivo() && "VIGENTE".equals(registro.estadoEn(ahora)))
                 .map(this::convertirAResponse)
                 .toList();
     }
@@ -213,10 +169,11 @@ public class ClienteMembresiaServiceImpl
     @Transactional(readOnly = true)
     public List<ClienteMembresiaResponse> obtenerVencidas() {
 
-        LocalDate hoy = LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
 
         return clienteMembresiaRepository
-                .findClientesVencidos(hoy)
+                .findClientesVencidos(hoy, ahora.toLocalTime())
                 .stream()
                 .map(this::convertirAResponse)
                 .toList();
@@ -259,30 +216,12 @@ public class ClienteMembresiaServiceImpl
                         clienteMembresia.getFechaInicio())
                 .fechaFin(
                         clienteMembresia.getFechaFin())
+                .horaVigencia(clienteMembresia.getHoraVigencia())
                 .precioPagado(
                         clienteMembresia.getPrecioPagado())
                 .estado(
-                        calcularEstado(clienteMembresia))
+                        clienteMembresia.estadoEn(LocalDateTime.now()))
                 .build();
     }
 
-    private String calcularEstado(
-            ClienteMembresia clienteMembresia) {
-
-        LocalDate hoy = LocalDate.now();
-
-        if (hoy.isBefore(
-                clienteMembresia.getFechaInicio())) {
-
-            return "PENDIENTE";
-        }
-
-        if (hoy.isAfter(
-                clienteMembresia.getFechaFin())) {
-
-            return "VENCIDA";
-        }
-
-        return "VIGENTE";
-    }
 }

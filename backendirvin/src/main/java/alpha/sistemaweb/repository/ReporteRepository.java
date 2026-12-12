@@ -1,6 +1,7 @@
 package alpha.sistemaweb.repository;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -275,11 +276,14 @@ public class ReporteRepository {
                     SELECT COUNT(cm)
                     FROM ClienteMembresia cm
                     WHERE cm.activo = true
-                      AND cm.fechaInicio <= :fecha
+                      AND (cm.fechaInicio < :fecha OR
+                           (cm.fechaInicio = :fecha AND (cm.horaVigencia IS NULL OR cm.horaVigencia <= :hora)))
                       AND cm.fechaFin >= :fecha
+                      AND (cm.fechaFin > :fecha OR cm.horaVigencia IS NULL OR cm.horaVigencia > :hora)
                     """,
                     Long.class
                 )
+                .setParameter("hora", horaCorte(fecha))
                 .setParameter(
                     "fecha",
                     fecha
@@ -296,9 +300,11 @@ public class ReporteRepository {
                     FROM ClienteMembresia cm
                     WHERE cm.activo = true
                       AND cm.fechaFin BETWEEN :fecha AND :limite
+                      AND (cm.fechaFin > :fecha OR cm.horaVigencia IS NULL OR cm.horaVigencia > :hora)
                     """,
                     Long.class
                 )
+                .setParameter("hora", horaCorte(fecha))
                 .setParameter(
                     "fecha",
                     fecha
@@ -318,10 +324,11 @@ public class ReporteRepository {
                     SELECT COUNT(cm)
                     FROM ClienteMembresia cm
                     WHERE cm.activo = true
-                      AND cm.fechaFin < :fecha
+                      AND (cm.fechaFin < :fecha OR (cm.fechaFin = :fecha AND cm.horaVigencia <= :hora))
                     """,
                     Long.class
                 )
+                .setParameter("hora", horaCorte(fecha))
                 .setParameter(
                     "fecha",
                     fecha
@@ -340,12 +347,15 @@ public class ReporteRepository {
                         )
                     FROM ClienteMembresia cm
                     WHERE cm.activo = true
-                      AND cm.fechaInicio <= :fecha
+                      AND (cm.fechaInicio < :fecha OR
+                           (cm.fechaInicio = :fecha AND (cm.horaVigencia IS NULL OR cm.horaVigencia <= :hora)))
                       AND cm.fechaFin >= :fecha
+                      AND (cm.fechaFin > :fecha OR cm.horaVigencia IS NULL OR cm.horaVigencia > :hora)
                       AND cm.membresia.nombre <> :incluida
                     """,
                     Long.class
                 )
+                .setParameter("hora", horaCorte(fecha))
                 .setParameter(
                     "fecha",
                     fecha
@@ -605,11 +615,14 @@ public class ReporteRepository {
                     SELECT DISTINCT cm.cliente.id
                     FROM ClienteMembresia cm
                     WHERE cm.activo = true
-                      AND cm.fechaInicio <= :fecha
+                      AND (cm.fechaInicio < :fecha OR
+                           (cm.fechaInicio = :fecha AND (cm.horaVigencia IS NULL OR cm.horaVigencia <= :hora)))
                       AND cm.fechaFin >= :fecha
+                      AND (cm.fechaFin > :fecha OR cm.horaVigencia IS NULL OR cm.horaVigencia > :hora)
                     """,
                     Long.class
                 )
+                .setParameter("hora", horaCorte(fecha))
                 .setParameter(
                     "fecha",
                     fecha
@@ -641,5 +654,8 @@ public class ReporteRepository {
                     fecha
                 )
                 .getResultList();
+    }
+    private LocalTime horaCorte(LocalDate fecha) {
+        return fecha.equals(LocalDate.now()) ? LocalTime.now() : LocalTime.of(23, 59, 59, 999999999);
     }
 }

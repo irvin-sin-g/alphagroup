@@ -1,6 +1,8 @@
 package mx.alphagroup.inventario.service;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import mx.alphagroup.inventario.dto.CitaRequest;
 import mx.alphagroup.inventario.dto.CitaResponse;
@@ -19,6 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CitaService {
+    private static final LocalTime APERTURA = LocalTime.of(7, 0);
+    private static final LocalTime CIERRE = LocalTime.of(21, 0);
+    private static final ZoneId ZONA_SEDE = ZoneId.of("America/Mexico_City");
+
     private final CitaRepository repository;
     private final CentralSessionClient sessions;
 
@@ -40,26 +46,27 @@ public class CitaService {
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarUsuarios(String cookie) {
         return sessions.clients(cookie).stream()
-                .map(u -> new UsuarioResponse(u.id(), u.correo(), u.nombre(), "USUARIO"))
+                .map(UsuarioResponse::from)
                 .toList();
     }
 
     @Transactional
     public CitaResponse crear(CitaRequest r, CentralUserPrincipal actor, String cookie) {
+        LocalDateTime fechaHora = LocalDateTime.of(r.fecha(), r.hora());
+        validarFormulario(r, fechaHora);
+
         boolean cliente = "CLIENTE".equals(actor.getRolCentral());
         CentralSessionUser titular = null;
         if (cliente) {
             if (r.usuarioId() != null && !r.usuarioId().equals(actor.getId())) {
                 throw new NegocioException(HttpStatus.FORBIDDEN, "Solo puedes agendar citas a tu propio nombre.");
             }
-            titular = new CentralSessionUser(actor.getId(), actor.getNombre(), actor.getCorreo(), "CLIENTE", actor.getClienteId());
+            titular = new CentralSessionUser(actor.getId(), actor.getNombre(), actor.getCorreo(), "CLIENTE", actor.getClienteId(), null);
         } else if (r.usuarioId() != null) {
             titular = sessions.clients(cookie).stream().filter(u -> u.id().equals(r.usuarioId())).findFirst()
                     .orElseThrow(() -> new NegocioException(HttpStatus.NOT_FOUND, "La cuenta seleccionada no existe."));
         }
 
-        LocalDateTime fechaHora = LocalDateTime.of(r.fecha(), r.hora());
-        validarFormulario(r, fechaHora);
         if (repository.existsByServicioAndFechaHoraAndEstadoNot(r.servicio(), fechaHora, EstadoCita.CANCELADA)) {
             throw new NegocioException(HttpStatus.CONFLICT,
                     "Ya existe una cita de " + legible(r.servicio()) + " el " + fechaHora.toLocalDate()
@@ -107,7 +114,11 @@ public class CitaService {
     }
 
     private void validarFormulario(CitaRequest r, LocalDateTime fechaHora) {
-        if (!fechaHora.isAfter(LocalDateTime.now())) throw new NegocioException(HttpStatus.BAD_REQUEST, "La fecha y la hora de la cita deben ser futuras.");
+        LocalTime hora = fechaHora.toLocalTime();
+        if (hora.isBefore(APERTURA) || hora.isAfter(CIERRE)) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST, "El horario de citas es de 07:00 a 21:00.");
+        }
+        if (!fechaHora.isAfter(LocalDateTime.now(ZONA_SEDE))) throw new NegocioException(HttpStatus.BAD_REQUEST, "La fecha y la hora de la cita deben ser futuras.");
         if (r.servicio() == ServicioCita.FISIOTERAPIA) {
             requerido(r.zonaAfectada(), "La zona afectada"); requerido(r.motivoConsulta(), "El motivo de consulta o diagnóstico previo");
             requerido(r.cirugiasLesiones(), "El antecedente de cirugías o lesiones previas");

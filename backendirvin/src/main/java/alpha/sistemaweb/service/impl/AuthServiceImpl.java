@@ -4,6 +4,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import alpha.sistemaweb.dto.LoginRequest;
 import alpha.sistemaweb.dto.UsuarioSesionResponse;
@@ -39,6 +40,7 @@ public class AuthServiceImpl
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UsuarioSesionResponse obtenerSesion(
             String correo) {
 
@@ -69,6 +71,7 @@ public class AuthServiceImpl
                         usuario.getRol())
                 .clienteId(
                         clienteId)
+                .telefono(usuario.getCliente() == null ? null : usuario.getCliente().getTelefono())
                 .build();
     }
 }

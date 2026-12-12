@@ -2,10 +2,16 @@ import { useState } from "react";
 import { OBJETIVOS, SERVICIOS } from "../citas.js";
 
 /** Fecha de hoy en formato yyyy-MM-dd para el mínimo del input date. */
+const APERTURA = "07:00";
+const CIERRE = "21:00";
+const fechaHoraSede = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Mexico_City",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
 function hoyLocal() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return fechaHoraSede.format(new Date()).split(" ")[0];
 }
 
 /**
@@ -20,9 +26,14 @@ export default function FormularioCita({
   enviando = false,
   mostrarTitular = false,
   usuarios = [],
+  clienteActual = null,
 }) {
   const [servicio, setServicio] = useState("FISIOTERAPIA");
   const [error, setError] = useState("");
+  const [titularId, setTitularId] = useState("");
+  const contacto = mostrarTitular
+    ? usuarios.find(usuario => String(usuario.id) === titularId)
+    : clienteActual;
   const [version, setVersion] = useState(0); // al cambiar, remonta el form y lo limpia
 
   async function alEnviar(e) {
@@ -31,8 +42,11 @@ export default function FormularioCita({
     const f = new FormData(e.target);
     const fecha = f.get("fecha");
     const hora = f.get("hora");
-    const cuando = new Date(`${fecha}T${hora}`);
-    if (!fecha || !hora || Number.isNaN(cuando.getTime()) || cuando <= new Date()) {
+    if (hora < APERTURA || hora > CIERRE) {
+      setError("El horario de citas es de 07:00 a 21:00.");
+      return;
+    }
+    if (!fecha || !hora || fecha + " " + hora <= fechaHoraSede.format(new Date())) {
       setError("Elige una fecha y una hora futuras.");
       return;
     }
@@ -61,6 +75,7 @@ export default function FormularioCita({
 
     try {
       await onEnviar(cuerpo);
+      setTitularId("");
       setVersion((v) => v + 1);
     } catch (err) {
       setError(err.message);
@@ -83,7 +98,7 @@ export default function FormularioCita({
         {mostrarTitular && (
           <label className="campo">
             <span>A nombre de</span>
-            <select name="usuarioId" defaultValue="">
+            <select name="usuarioId" value={titularId} onChange={(e) => setTitularId(e.target.value)}>
               <option value="">Cliente sin cuenta</option>
               {usuarios.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -102,18 +117,19 @@ export default function FormularioCita({
         </label>
         <label className="campo">
           <span>Hora *</span>
-          <input name="hora" type="time" required />
+          <input name="hora" type="time" min={APERTURA} max={CIERRE} required />
+          <small className="apagado">Horario de 07:00 a 21:00.</small>
         </label>
       </div>
 
-      <div className="campos-fila">
+      <div className="campos-fila" key={titularId}>
         <label className="campo">
           <span>Nombre completo *</span>
-          <input name="nombreCompleto" required maxLength={120} placeholder="Nombre del paciente" />
+          <input name="nombreCompleto" defaultValue={contacto?.nombreCompleto ?? ""} required maxLength={120} placeholder="Nombre del paciente" />
         </label>
         <label className="campo">
           <span>Teléfono *</span>
-          <input name="telefono" required maxLength={30} placeholder="Ej. 5551234567" />
+          <input name="telefono" defaultValue={contacto?.telefono ?? ""} required maxLength={30} placeholder="Ej. 5551234567" />
         </label>
       </div>
 

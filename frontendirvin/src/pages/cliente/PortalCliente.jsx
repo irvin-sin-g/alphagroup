@@ -257,7 +257,7 @@ function PortalCliente() {
                                     <strong>
                                         {
                                             membresia.fechaInicio
-                                        }
+                                        }{membresia.horaVigencia && " " + membresia.horaVigencia.slice(0, 5)}
                                     </strong>
 
                                 </div>
@@ -271,7 +271,7 @@ function PortalCliente() {
                                     <strong>
                                         {
                                             membresia.fechaFin
-                                        }
+                                        }{membresia.horaVigencia && " " + membresia.horaVigencia.slice(0, 5)}
                                     </strong>
 
                                 </div>

@@ -154,13 +154,8 @@ public class ReservaClaseServiceImpl
                         .stream()
                         .anyMatch(
                                 membresia ->
-                                        !membresia
-                                                .getFechaInicio()
-                                                .isAfter(inicio)
-                                        &&
-                                        !membresia
-                                                .getFechaFin()
-                                                .isBefore(fin)
+                                        !membresia.inicioVigencia().isAfter(inicio.atStartOfDay())
+                                        && !membresia.finVigencia().isBefore(fin.plusDays(1).atStartOfDay())
                         );
 
         if (yaCubierto) {

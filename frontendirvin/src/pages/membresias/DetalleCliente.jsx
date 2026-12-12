@@ -405,7 +405,7 @@ function DetalleCliente() {
                                         {formatearFecha(
                                             membresiaActual
                                                 .fechaInicio
-                                        )}
+                                        )}{membresiaActual.horaVigencia && " " + membresiaActual.horaVigencia.slice(0, 5)}
                                     </strong>
                                 </div>
 
@@ -422,7 +422,7 @@ function DetalleCliente() {
                                         {formatearFecha(
                                             membresiaActual
                                                 .fechaFin
-                                        )}
+                                        )}{membresiaActual.horaVigencia && " " + membresiaActual.horaVigencia.slice(0, 5)}
                                     </strong>
                                 </div>
 
@@ -645,14 +645,14 @@ function DetalleCliente() {
                                                 {formatearFecha(
                                                     registro
                                                         .fechaInicio
-                                                )}
+                                                )}{registro.horaVigencia && " " + registro.horaVigencia.slice(0, 5)}
                                             </td>
 
                                             <td>
                                                 {formatearFecha(
                                                     registro
                                                         .fechaFin
-                                                )}
+                                                )}{registro.horaVigencia && " " + registro.horaVigencia.slice(0, 5)}
                                             </td>
 
                                             <td>

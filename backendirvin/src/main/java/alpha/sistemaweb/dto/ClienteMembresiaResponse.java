@@ -2,6 +2,7 @@ package alpha.sistemaweb.dto;
 
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,8 @@ public class ClienteMembresiaResponse {
     private String nombreMembresia;
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+
+    private LocalTime horaVigencia;
     private double precioPagado;
     private String estado;
 }

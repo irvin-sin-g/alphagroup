@@ -1,6 +1,7 @@
 package alpha.sistemaweb.service.impl;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -117,14 +118,16 @@ public class MiCuentaServiceImpl
             obtenerMembresiaActual(
                     Long clienteId) {
 
-        LocalDate hoy =
-                LocalDate.now();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
 
         return clienteMembresiaRepository
-                .findFirstByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
+                .findByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
                         clienteId,
                         hoy,
-                        hoy)
+                        hoy).stream()
+                .filter(registro -> "VIGENTE".equals(registro.estadoEn(ahora)))
+                .findFirst()
                 .map(this::convertirMembresia)
                 .orElse(null);
     }
@@ -161,32 +164,12 @@ public class MiCuentaServiceImpl
                         registro.getFechaInicio())
                 .fechaFin(
                         registro.getFechaFin())
+                .horaVigencia(registro.getHoraVigencia())
                 .precioPagado(
                         registro.getPrecioPagado())
                 .estado(
-                        calcularEstado(
-                                registro))
+                        registro.estadoEn(LocalDateTime.now()))
                 .build();
     }
 
-    private String calcularEstado(
-            ClienteMembresia registro) {
-
-        LocalDate hoy =
-                LocalDate.now();
-
-        if (hoy.isBefore(
-                registro.getFechaInicio())) {
-
-            return "PENDIENTE";
-        }
-
-        if (hoy.isAfter(
-                registro.getFechaFin())) {
-
-            return "VENCIDA";
-        }
-
-        return "VIGENTE";
-    }
 }

@@ -17,4 +17,6 @@ public class UsuarioSesionResponse {
     private Rol rol;
 
     private Long clienteId;
+
+    private String telefono;
 }

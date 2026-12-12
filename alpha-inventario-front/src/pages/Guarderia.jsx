@@ -198,7 +198,7 @@ export default function Guarderia() {
           <form className="formulario" onSubmit={registraIngreso}>
             <label className="campo">
               <span>Fecha y hora de ingreso *</span>
-              <input name="fechaHoraIngreso" type="datetime-local" defaultValue={ahoraLocal()} />
+              <input name="fechaHoraIngreso" type="datetime-local" required defaultValue={ahoraLocal()} />
             </label>
             <label className="campo">
               <span>Nombre del menor *</span>

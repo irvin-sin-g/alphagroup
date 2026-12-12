@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 /** Modal simple y accesible: cierra con Escape o clic en el fondo. */
 export default function Modal({ titulo, children, onCerrar, className = "" }) {
@@ -10,7 +11,7 @@ export default function Modal({ titulo, children, onCerrar, className = "" }) {
     return () => document.removeEventListener("keydown", alPresionar);
   }, [onCerrar]);
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar} role="presentation">
       <div
         className={`modal ${className}`.trim()}
@@ -27,6 +28,7 @@ export default function Modal({ titulo, children, onCerrar, className = "" }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

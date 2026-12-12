@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import FormularioCita from "../components/FormularioCita.jsx";
 import Modal from "../components/Modal.jsx";
 import { useToast } from "../components/toast.jsx";
@@ -11,6 +12,7 @@ import { etiquetaEstado, etiquetaServicio, fechaHoraCita } from "../citas.js";
  * cancelar las citas que sigan PENDIENTES.
  */
 export default function AgendarCita() {
+  const { usuario } = useAuth();
   const [citas, setCitas] = useState(null); // null = cargando
   const [enviando, setEnviando] = useState(false);
   const [porCancelar, setPorCancelar] = useState(null);
@@ -68,7 +70,7 @@ export default function AgendarCita() {
           <div className="tarjeta-cabecera">
             <h2>Nueva cita</h2>
           </div>
-          <FormularioCita onEnviar={agendaCita} enviando={enviando} textoBoton="Agendar cita" />
+          <FormularioCita clienteActual={usuario} onEnviar={agendaCita} enviando={enviando} textoBoton="Agendar cita" />
         </section>
 
         <section className="tarjeta">

@@ -1,8 +1,8 @@
 package alpha.sistemaweb.repository;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,12 +19,8 @@ public interface ClienteMembresiaRepository
             findByClienteIdAndActivoTrueOrderByFechaInicioDesc(
                     Long clienteId);
 
-    Optional<ClienteMembresia>
-    findFirstByClienteIdAndActivoTrueOrderByFechaFinDescIdDesc(
-            Long clienteId);
-
-    Optional<ClienteMembresia>
-    findFirstByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
+    List<ClienteMembresia>
+    findByClienteIdAndActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaFinDescIdDesc(
             Long clienteId,
             LocalDate fechaInicio,
             LocalDate fechaFin);
@@ -45,7 +41,7 @@ public interface ClienteMembresiaRepository
             FROM ClienteMembresia cm
             WHERE cm.activo = true
               AND cm.cliente.activo = true
-              AND cm.fechaFin < :hoy
+              AND (cm.fechaFin < :hoy OR (cm.fechaFin = :hoy AND cm.horaVigencia <= :hora))
               AND NOT EXISTS (
                     SELECT cm2.id
                     FROM ClienteMembresia cm2
@@ -55,11 +51,16 @@ public interface ClienteMembresiaRepository
                             cm2.fechaFin > cm.fechaFin
                             OR (
                                 cm2.fechaFin = cm.fechaFin
-                                AND cm2.id > cm.id
+                                AND (
+                                    (cm2.horaVigencia IS NULL AND cm.horaVigencia IS NOT NULL)
+                                    OR cm2.horaVigencia > cm.horaVigencia
+                                    OR ((cm2.horaVigencia = cm.horaVigencia OR
+                                         (cm2.horaVigencia IS NULL AND cm.horaVigencia IS NULL)) AND cm2.id > cm.id)
+                                )
                             )
                       )
               )
             """)
     List<ClienteMembresia> findClientesVencidos(
-            @Param("hoy") LocalDate hoy);
+            @Param("hoy") LocalDate hoy, @Param("hora") LocalTime hora);
 }

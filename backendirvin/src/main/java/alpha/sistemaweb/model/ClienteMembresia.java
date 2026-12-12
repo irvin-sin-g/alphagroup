@@ -1,6 +1,8 @@
 package alpha.sistemaweb.model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +45,23 @@ public class ClienteMembresia {
 
     @Column(nullable = false)
     private LocalDate fechaFin;
+
+    // Los registros hist?ricos y los accesos incluidos en planes de clases usan d?as completos.
+    @Column(name = "hora_vigencia")
+    private LocalTime horaVigencia;
+
+    public LocalDateTime inicioVigencia() {
+        return horaVigencia == null ? fechaInicio.atStartOfDay() : fechaInicio.atTime(horaVigencia);
+    }
+
+    public LocalDateTime finVigencia() {
+        return horaVigencia == null ? fechaFin.plusDays(1).atStartOfDay() : fechaFin.atTime(horaVigencia);
+    }
+
+    public String estadoEn(LocalDateTime momento) {
+        if (momento.isBefore(inicioVigencia())) return "PENDIENTE";
+        return momento.isBefore(finVigencia()) ? "VIGENTE" : "VENCIDA";
+    }
 
     @Column(nullable = false)
     private double precioPagado;

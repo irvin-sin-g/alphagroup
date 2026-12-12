@@ -197,7 +197,7 @@ function Membresias() {
                                     <td>
                                         {formatearFecha(
                                             registro.fechaFin
-                                        )}
+                                        )}{registro.horaVigencia && " " + registro.horaVigencia.slice(0, 5)}
                                     </td>
 
                                     <td>
@@ -268,7 +268,7 @@ function Membresias() {
                                     <td>
                                         {formatearFecha(
                                             registro.fechaFin
-                                        )}
+                                        )}{registro.horaVigencia && " " + registro.horaVigencia.slice(0, 5)}
                                     </td>
 
                                     <td>

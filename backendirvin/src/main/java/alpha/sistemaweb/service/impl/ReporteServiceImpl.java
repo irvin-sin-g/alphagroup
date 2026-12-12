@@ -2,6 +2,7 @@ package alpha.sistemaweb.service.impl;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -503,25 +504,8 @@ public class ReporteServiceImpl
                     .map(
                         registro -> {
 
-                            String estado;
-
-                            if (fin.isBefore(
-                                    registro.getFechaInicio())) {
-
-                                estado =
-                                        "PENDIENTE";
-
-                            } else if (fin.isAfter(
-                                    registro.getFechaFin())) {
-
-                                estado =
-                                        "VENCIDA";
-
-                            } else {
-
-                                estado =
-                                        "VIGENTE";
-                            }
+                            LocalTime horaCorte = fin.equals(LocalDate.now()) ? LocalTime.now() : LocalTime.MAX;
+                            String estado = registro.estadoEn(fin.atTime(horaCorte));
 
                             return ReporteMembresiasResponse
                                     .Contratacion
