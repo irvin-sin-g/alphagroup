@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { OBJETIVOS, SERVICIOS } from "../citas.js";
 
-const APERTURA = 9 * 60;
-const CIERRE = 21 * 60;
-const INTERVALO = 30;
-const HORARIOS = Array.from({ length: (CIERRE - APERTURA) / INTERVALO + 1 }, (_, indice) => {
-  const minutosDelDia = APERTURA + indice * INTERVALO;
-  const hora = Math.floor(minutosDelDia / 60);
-  const minutos = String(minutosDelDia % 60).padStart(2, "0");
+const APERTURA = 9;
+const CIERRE = 21;
+const HORARIOS = Array.from({ length: CIERRE - APERTURA + 1 }, (_, indice) => {
+  const hora = APERTURA + indice;
   return {
-    valor: String(hora).padStart(2, "0") + ":" + minutos,
-    etiqueta: (hora % 12 || 12) + ":" + minutos + (hora < 12 ? " a. m." : " p. m."),
+    valor: String(hora).padStart(2, "0") + ":00",
+    etiqueta: (hora % 12 || 12) + ":00" + (hora < 12 ? " a. m." : " p. m."),
   };
 });
 const fechaHoraSede = new Intl.DateTimeFormat("sv-SE", {
