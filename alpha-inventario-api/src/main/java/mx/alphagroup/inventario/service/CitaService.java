@@ -21,8 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CitaService {
-    private static final LocalTime APERTURA = LocalTime.of(7, 0);
+    private static final LocalTime APERTURA = LocalTime.of(9, 0);
     private static final LocalTime CIERRE = LocalTime.of(21, 0);
+    private static final int INTERVALO_MINUTOS = 30;
     private static final ZoneId ZONA_SEDE = ZoneId.of("America/Mexico_City");
 
     private final CitaRepository repository;
@@ -127,8 +128,10 @@ public class CitaService {
 
     private void validarFormulario(CitaRequest r, LocalDateTime fechaHora) {
         LocalTime hora = fechaHora.toLocalTime();
-        if (hora.isBefore(APERTURA) || hora.isAfter(CIERRE)) {
-            throw new NegocioException(HttpStatus.BAD_REQUEST, "El horario de citas es de 07:00 a 21:00.");
+        if (hora.isBefore(APERTURA) || hora.isAfter(CIERRE)
+                || hora.getMinute() % INTERVALO_MINUTOS != 0 || hora.getSecond() != 0 || hora.getNano() != 0) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST,
+                    "Selecciona un horario de 09:00 a 21:00 en intervalos de 30 minutos.");
         }
         if (!fechaHora.isAfter(LocalDateTime.now(ZONA_SEDE))) throw new NegocioException(HttpStatus.BAD_REQUEST, "La fecha y la hora de la cita deben ser futuras.");
         if (r.servicio() == ServicioCita.FISIOTERAPIA) {

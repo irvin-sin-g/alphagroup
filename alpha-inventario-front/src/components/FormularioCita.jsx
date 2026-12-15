@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { OBJETIVOS, SERVICIOS } from "../citas.js";
 
-/** Fecha de hoy en formato yyyy-MM-dd para el mínimo del input date. */
-const APERTURA = "07:00";
-const CIERRE = "21:00";
+const APERTURA = 9 * 60;
+const CIERRE = 21 * 60;
+const INTERVALO = 30;
+const HORARIOS = Array.from({ length: (CIERRE - APERTURA) / INTERVALO + 1 }, (_, indice) => {
+  const minutosDelDia = APERTURA + indice * INTERVALO;
+  const hora = Math.floor(minutosDelDia / 60);
+  const minutos = String(minutosDelDia % 60).padStart(2, "0");
+  return {
+    valor: String(hora).padStart(2, "0") + ":" + minutos,
+    etiqueta: (hora % 12 || 12) + ":" + minutos + (hora < 12 ? " a. m." : " p. m."),
+  };
+});
 const fechaHoraSede = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Mexico_City",
   dateStyle: "short",
@@ -45,8 +54,8 @@ export default function FormularioCita({
     const f = new FormData(e.target);
     const fecha = f.get("fecha");
     const hora = f.get("hora");
-    if (hora < APERTURA || hora > CIERRE) {
-      setError("El horario de citas es de 07:00 a 21:00.");
+    if (!HORARIOS.some(horario => horario.valor === hora)) {
+      setError("Selecciona un horario de la lista.");
       return;
     }
     if (!fecha || !hora || fecha + " " + hora <= fechaHoraSede.format(new Date())) {
@@ -121,8 +130,12 @@ export default function FormularioCita({
         </label>
         <label className="campo">
           <span>Hora *</span>
-          <input name="hora" type="time" min={APERTURA} max={CIERRE} required />
-          <small className="apagado">Horario de 07:00 a 21:00.</small>
+          <select name="hora" defaultValue="" required>
+            <option value="" disabled>Selecciona un horario</option>
+            {HORARIOS.map(({ valor, etiqueta }) => (
+              <option key={valor} value={valor}>{etiqueta}</option>
+            ))}
+          </select>
         </label>
       </div>
 
